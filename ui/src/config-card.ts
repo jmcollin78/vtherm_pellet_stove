@@ -39,6 +39,7 @@ import {
     fieldHelperKey,
     fieldLabel,
     groupsFor,
+    isFieldInactive,
     isNumericKind,
 } from "./keys.js";
 import { t, translateOr, tryTranslate } from "./translations.js";
@@ -327,6 +328,11 @@ export class PelletConfigCard extends PelletElement {
         const value = this._draft[field.key];
         const helper = fieldHelperKey(field.key);
         const error = this._errors[field.key];
+        // A field whose value changes nothing is drawn disabled, following the draft
+        // and not the saved values: turning the power control off greys its five
+        // settings in the same gesture. The value stays in the draft and is still
+        // written, so an unused setting is not lost.
+        const inactive = isFieldInactive(field.key, this._draft);
         return html`
       <div class="field">
         <ha-selector
@@ -337,7 +343,7 @@ export class PelletConfigCard extends PelletElement {
           .value=${value}
           .label=${fieldLabel(field.key, t)}
           .helper=${helper === undefined ? "" : t(helper)}
-          .disabled=${this._readOnly || this._busy}
+          .disabled=${this._readOnly || this._busy || inactive}
           @value-changed=${(event: CustomEvent<{ value: unknown }>) =>
                 this._onFieldChanged(field, event)}
         ></ha-selector>

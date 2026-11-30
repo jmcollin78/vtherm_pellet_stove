@@ -28,6 +28,7 @@
     - [Les quatre cartes](#les-quatre-cartes)
     - [Portée des valeurs](#portée-des-valeurs)
     - [Modifier et enregistrer](#modifier-et-enregistrer)
+    - [Champs grisés](#champs-grisés)
     - [Réinitialiser la régulation](#réinitialiser-la-régulation)
     - [Le capteur de diagnostic a changé d'appareil](#le-capteur-de-diagnostic-a-changé-dappareil)
     - [« Je ne vois aucune carte »](#-je-ne-vois-aucune-carte-)
@@ -224,12 +225,12 @@ Si le dashboard [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) e
 
 ### Les quatre cartes
 
-| Carte                      | Où elle apparaît                         | Ce qu'elle fait                                                                             |
-| -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Carte                      | Où elle apparaît                        | Ce qu'elle fait                                                                             |
+| -------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
 | **Synthèse**               | Onglet *Tableau de bord*, deux colonnes | Un tableau : un poêle par ligne, avec sa phase, son dernier motif et sa prochaine échéance. |
-| **Diagnostic**             | Vue d'ensemble d'un thermostat           | Phase, part de marche, niveau courant, durée écoulée, boost et garde-fous. Lecture seule.   |
-| **Réglages du thermostat** | Menu d'un thermostat                     | Modifie les réglages pellet du seul thermostat. Inclut la portée et la réinitialisation.    |
-| **Réglages globaux**       | Menu général                             | Modifie l'entrée de defaults globaux. Mêmes champs, sans réinitialisation.                  |
+| **Diagnostic**             | Vue d'ensemble d'un thermostat          | Phase, part de marche, niveau courant, durée écoulée, boost et garde-fous. Lecture seule.   |
+| **Réglages du thermostat** | Menu d'un thermostat                    | Modifie les réglages pellet du seul thermostat. Inclut la portée et la réinitialisation.    |
+| **Réglages globaux**       | Menu général                            | Modifie l'entrée de defaults globaux. Mêmes champs, sans réinitialisation.                  |
 
 La synthèse n'apparaît pas si aucun thermostat n'utilise `pellet_regulation`, et les cartes d'un thermostat n'apparaissent que sur un thermostat en régulation pellet.
 
@@ -251,6 +252,12 @@ La carte fonctionne en brouillon :
 3. **Annuler** revient aux valeurs effectivement utilisées, sans rien écrire.
 
 Si une valeur sort de la plage autorisée, l'intégration refuse **tout le lot** et l'erreur s'affiche au voisinage du champ fautif. Aucune valeur n'est écrite dans ce cas.
+
+### Champs grisés
+
+Un champ dont la valeur n'a aucun effet avec les réglages affichés est **grisé**. Aujourd'hui cela concerne le pilotage du niveau de puissance : tant que **Activer le pilotage du niveau** est sur arrêt, les cinq réglages qui en dépendent — attribut, niveaux, niveau par défaut, boost et durée du boost — sont grisés, parce que la régulation ne construit alors aucun niveau. L'interrupteur lui-même reste toujours actif, sans quoi le pilotage ne pourrait plus être réactivé.
+
+Le grisage suit le brouillon : basculer l'interrupteur grise ou dégrisé les champs **immédiatement**, sans attendre l'enregistrement. Et il ne fait que griser : **la valeur est conservée** et reste enregistrée avec les autres, si bien qu'un réglage préparé à l'avance n'est pas perdu.
 
 ### Réinitialiser la régulation
 

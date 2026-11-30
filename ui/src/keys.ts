@@ -70,6 +70,26 @@ export const GROUPED_KEYS: readonly ConfigKey[] = FIELD_GROUPS.flatMap(
     (group) => group.keys,
 );
 
+/** The key of the switch that turns the piloting of the level on and off. */
+export const POWER_CONTROL_KEY: ConfigKey = "power_control_enabled";
+
+/**
+ * The fields that only mean something while :data:`POWER_CONTROL_KEY` is on.
+ *
+ * The regulation builds no level mapper while the piloting is off, and the boost
+ * only picks a level through that mapper: the five settings below are then read
+ * by nobody, and their value changes nothing until the switch is turned back on.
+ * The switch itself is deliberately absent from this list — disabling it would
+ * make the feature impossible to turn back on.
+ */
+export const POWER_DEPENDENT_KEYS: readonly ConfigKey[] = [
+    "power_control_attribute",
+    "power_levels",
+    "power_default_level_index",
+    "power_boost_enabled",
+    "power_boost_duration_min",
+];
+
 /**
  * The groups actually drawn, given the keys the integration sent.
  *
@@ -171,4 +191,31 @@ export function isPhase(value: string | undefined): value is Phase {
 /** The translation key of a phase, `phase.unknown` for a value that is not one. */
 export function phaseKey(value: string | undefined): MessageKey {
     return isPhase(value) ? `phase.${value}` : "phase.unknown";
+}
+
+/**
+ * Whether a field is drawn disabled because its value has no effect.
+ *
+ * A field the card disables keeps its value, and the value is still written with
+ * the other ones: the card only says that it changes nothing right now, it does
+ * not erase a setting the user may want to keep for later.
+ *
+ * The rule reads the values as the card shows them, a draft rather than the
+ * saved ones, so that turning the switch off greys the dependent fields in the
+ * same gesture, without waiting for a save.
+ *
+ * @param key - The config key of the field.
+ * @param values - The values the card currently shows, by config key.
+ * @returns Whether the field has no effect with those values.
+ */
+export function isFieldInactive(
+    key: ConfigKey,
+    values: Readonly<Record<string, unknown>>,
+): boolean {
+    if (!POWER_DEPENDENT_KEYS.includes(key)) {
+        return false;
+    }
+    // The integration turns the piloting on unless it says otherwise, so a value
+    // it did not send yet must not grey the fields.
+    return values[POWER_CONTROL_KEY] === false;
 }

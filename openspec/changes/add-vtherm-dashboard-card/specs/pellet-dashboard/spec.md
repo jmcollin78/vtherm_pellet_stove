@@ -187,6 +187,34 @@ L'ecriture SHALL etre differee jusqu'a l'action d'enregistrement.
   l'enregistrement a l'extreme droite, comme sur les pages de configuration de
   Home Assistant
 
+### Requirement: Inactive fields are drawn disabled
+
+La carte SHALL dessiner comme desactives les champs dont la valeur n'a aucun
+effet avec les valeurs affichees. L'interrupteur du pilotage du niveau de
+puissance SHALL NOT etre desactive par cette regle, et un champ desactive SHALL
+conserver sa valeur, qui reste enregistree avec les autres.
+
+#### Scenario: Pilotage du niveau de puissance desactive
+
+- **WHEN** l'interrupteur du pilotage du niveau est sur arret
+- **THEN** les champs de ce pilotage autres que l'interrupteur sont desactives,
+  la regulation ne construisant aucun niveau tant que le pilotage est arrete
+
+#### Scenario: Pilotage du niveau de puissance reactive
+
+- **WHEN** l'interrupteur du pilotage du niveau est sur marche
+- **THEN** les champs de ce pilotage sont de nouveau modifiables
+
+#### Scenario: Effet immediat sur le brouillon
+
+- **WHEN** l'utilisateur bascule l'interrupteur du pilotage du niveau
+- **THEN** les champs dependants changent d'etat sans attendre l'enregistrement
+
+#### Scenario: Les autres groupes restent modifiables
+
+- **WHEN** l'interrupteur du pilotage du niveau est sur arret
+- **THEN** les champs des autres groupes restent modifiables
+
 ### Requirement: Card reports the scope of the effective values
 
 Chaque carte SHALL indiquer si les valeurs affichees proviennent de l'entree

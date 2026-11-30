@@ -367,6 +367,118 @@ describe("the configuration card of a dedicated thermostat", () => {
     });
 });
 
+describe("the fields the power control switch greys out", () => {
+    /** The fields of the power group, as the integration sends them. */
+    const POWER_FIELDS: readonly FieldPayload[] = [
+        { key: "power_control_enabled", kind: "boolean" },
+        { key: "power_control_attribute", kind: "select" },
+        { key: "power_levels", kind: "text_list" },
+        { key: "power_default_level_index", kind: "integer", min: 0, max: 10, step: 1 },
+        { key: "power_boost_enabled", kind: "boolean" },
+        { key: "power_boost_duration_min", kind: "integer", min: 0, max: 120, step: 1, unit: "min" },
+    ];
+
+    /** Answer every read with the given values, and one dedicated entry. */
+    function installPowerServer(hass: FakeHass, values: Record<string, unknown>): void {
+        const payload = (): ConfigPayload => ({
+            thermostat: "entry-1",
+            scope: "dedicated",
+            entry_id: "dedicated-entry",
+            values: { ...values },
+            fields: POWER_FIELDS,
+        });
+        hass.setWebSocketHandler((message) => {
+            switch (message["type"]) {
+                case "vtherm_pellet_stove/config/get":
+                    return payload();
+                case "vtherm_pellet_stove/config/save":
+                    return { ...payload(), saved: true, errors: {} };
+                default:
+                    throw new Error(`Unexpected message: ${String(message["type"])}`);
+            }
+        });
+    }
+
+    /** Whether the selector of a field is drawn disabled. */
+    function disabledOf(card: PelletConfigCard, label: string): boolean | undefined {
+        return (selectorOf(card, label) as { disabled?: boolean }).disabled;
+    }
+
+    it("greys the five dependent fields as soon as the switch is turned off", async () => {
+        const hass = createFakeHass();
+        installPowerServer(hass, { power_control_enabled: true });
+        const card = await renderCard(hass, "entry-1");
+
+        // Nothing is greyed while the piloting is on.
+        expect(disabledOf(card, "Power levels")).toBe(false);
+        expect(disabledOf(card, "Enable boost after setpoint increase")).toBe(false);
+
+        selectorOf(card, "Enable power level control").change(false);
+        await card.updateComplete;
+
+        // No save was needed: the rule follows the draft the user is editing.
+        expect(disabledOf(card, "Power level attribute")).toBe(true);
+        expect(disabledOf(card, "Power levels")).toBe(true);
+        expect(disabledOf(card, "Default power level index")).toBe(true);
+        expect(disabledOf(card, "Enable boost after setpoint increase")).toBe(true);
+        expect(disabledOf(card, "Boost duration")).toBe(true);
+    });
+
+    it("never greys the switch itself, so the piloting can be turned back on", async () => {
+        const hass = createFakeHass();
+        installPowerServer(hass, { power_control_enabled: false });
+        const card = await renderCard(hass, "entry-1");
+
+        expect(disabledOf(card, "Enable power level control")).toBe(false);
+        expect(disabledOf(card, "Power levels")).toBe(true);
+
+        selectorOf(card, "Enable power level control").change(true);
+        await card.updateComplete;
+
+        expect(disabledOf(card, "Power levels")).toBe(false);
+    });
+
+    it("keeps the value of a greyed field when the piloting is turned off", async () => {
+        const hass = createFakeHass();
+        const stored: Record<string, unknown> = {
+            power_control_enabled: true,
+            power_levels: ["1", "2"],
+        };
+        const payload = (): ConfigPayload => ({
+            thermostat: "entry-1",
+            scope: "dedicated",
+            entry_id: "dedicated-entry",
+            values: { ...stored },
+            fields: POWER_FIELDS,
+        });
+        hass.setWebSocketHandler((message) => {
+            switch (message["type"]) {
+                case "vtherm_pellet_stove/config/get":
+                    return payload();
+                case "vtherm_pellet_stove/config/save":
+                    Object.assign(stored, message["values"] ?? {});
+                    return { ...payload(), saved: true, errors: {} };
+                default:
+                    throw new Error(`Unexpected message: ${String(message["type"])}`);
+            }
+        });
+        const card = await renderCard(hass, "entry-1");
+
+        selectorOf(card, "Enable power level control").change(false);
+        await card.updateComplete;
+        expect(disabledOf(card, "Power levels")).toBe(true);
+
+        buttonOf(card, "Save").click();
+        await card.updateComplete;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        // The card greys the field, it does not erase the setting: the level list
+        // is still there for when the piloting is turned back on.
+        expect(stored["power_control_enabled"]).toBe(false);
+        expect(stored["power_levels"]).toEqual(["1", "2"]);
+    });
+});
+
 describe("the configuration card of the global entry", () => {
     it("draws no reset action", async () => {
         const hass = createFakeHass();

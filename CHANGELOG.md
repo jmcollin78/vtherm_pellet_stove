@@ -13,6 +13,9 @@
   une API WebSocket interne (`config/get`, `config/save`, `config/scope`),
   réservée aux administrateurs. Un lot refusé renvoie une erreur **par champ**,
   affichée au voisinage du champ fautif.
+- La carte grise les champs dont la valeur n'a aucun effet : tant que le pilotage
+  du niveau de puissance est sur arrêt, ses cinq réglages dépendants sont
+  désactivés, immédiatement et sans rien effacer. L'interrupteur reste actif.
 - Le changement de portée (entrée globale ↔ entrée dédiée) prend effet
   immédiatement et **copie les valeurs effectives** : la régulation ne change pas
   au moment de la bascule.

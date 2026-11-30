@@ -132,3 +132,16 @@
 - [x] 11.2 Valider le changement OpenSpec.
 - [x] 11.3 Relire le diff a la recherche d'identifiants de configuration ou de
       noms de commandes codes en dur hors de `const.py`.
+
+## 12. Champs sans effet
+
+- [x] 12.1 Ecrire dans `keys.ts` la regle pure qui dit quels champs n'ont aucun
+      effet avec les valeurs affichees, en laissant l'interrupteur hors de
+      l'ensemble des champs desactives.
+- [x] 12.2 L'appliquer au rendu de chaque champ, en lisant le brouillon pour que
+      la bascule de l'interrupteur prenne effet sans enregistrement.
+- [x] 12.3 Ajouter les tests de la regle et du rendu : champs grises, interrupteur
+      toujours actif, valeur conservee et enregistree.
+- [x] 12.4 Documenter le comportement en francais et en anglais, et ajouter
+      l'exigence correspondante a la specification du dashboard.
+- [x] 12.5 Recompiler le bundle et reverifier l'absence d'import nu.

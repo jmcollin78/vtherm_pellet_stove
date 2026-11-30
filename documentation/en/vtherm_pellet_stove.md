@@ -28,6 +28,7 @@
     - [The four cards](#the-four-cards)
     - [Scope of the values](#scope-of-the-values)
     - [Editing and saving](#editing-and-saving)
+    - [Greyed fields](#greyed-fields)
     - [Resetting the regulation](#resetting-the-regulation)
     - [The diagnostic sensor moved to another device](#the-diagnostic-sensor-moved-to-another-device)
     - ["I do not see any card"](#i-do-not-see-any-card)
@@ -251,6 +252,12 @@ The card works on a draft:
 3. **Discard** goes back to the values actually in use, without writing anything.
 
 If a value falls outside the allowed range, the integration refuses **the whole batch** and the error is shown next to the faulty field. No value is written in that case.
+
+### Greyed fields
+
+A field whose value has no effect with the settings shown is **greyed**. Today this concerns the power level control: while **Enable power level control** is off, the five settings that depend on it — attribute, levels, default level, boost and boost duration — are greyed, because the regulation builds no level at all in that state. The switch itself always stays active, otherwise the control could never be turned back on.
+
+The greying follows the draft: toggling the switch greys or restores the fields **immediately**, without waiting for the save. And it only greys: **the value is kept** and is still written with the others, so a setting prepared in advance is not lost.
 
 ### Resetting the regulation
 
