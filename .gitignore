@@ -217,7 +217,14 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Home Assistant local configuration
 .homeassistant/
 custom_components/versatile_thermostat/
 custom_components/heating-simulator/
 custom_components/duepi_evo/
+
+# Dashboard UI plugin: the sources are versioned, the dependencies and the
+# intermediate output are not. The built bundle in
+# `custom_components/vtherm_pellet_stove/www/` IS versioned (see ui/README.md).
+ui/node_modules/
+ui/coverage/
