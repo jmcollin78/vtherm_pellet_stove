@@ -106,16 +106,20 @@ export class PelletConfigCard extends PelletElement {
       color: var(--error-color);
       border: 1px solid var(--error-color);
     }
+    /* The frame is a ha-card, as in the native sections of the dashboard: the
+       content and the actions use the same paddings. A version of Home Assistant
+       without ha-card still renders the children, only without the frame. */
+    .card-content {
+      padding: 16px;
+    }
+    .card-actions {
+      padding: 8px 16px 16px;
+    }
     .actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 16px;
-      padding-top: 12px;
       border-top: 1px solid var(--divider-color);
-    }
-    .actions .spacer {
-      flex: 1 1 auto;
     }
     button {
       font: inherit;
@@ -229,17 +233,26 @@ export class PelletConfigCard extends PelletElement {
             return html``;
         }
         if (this._loadError !== undefined) {
-            return html`<p class="error">${this._loadError}</p>`;
+            return html`<ha-card>
+        <div class="card-content"><p class="error">${this._loadError}</p></div>
+      </ha-card>`;
         }
         if (this._payload === undefined) {
             // The first read has not answered yet: drawing empty fields would flash
             // placeholders and let the user type into a form that is about to change.
             return html``;
         }
+        // The section draws its own frame, like the configuration sections of the
+        // dashboard: the dashboard adds no card around a plugin's contribution.
         return html`
-      <h2>${t("config.title")}</h2>
-      ${this._renderScope(this._payload)} ${this._renderNotice()}
-      ${this._renderFields(this._payload)} ${this._renderActions(this._payload)}
+      <ha-card>
+        <div class="card-content">
+          <h2>${t("config.title")}</h2>
+          ${this._renderScope(this._payload)} ${this._renderNotice()}
+          ${this._renderFields(this._payload)}
+        </div>
+        ${this._renderActions(this._payload)}
+      </ha-card>
     `;
     }
 
@@ -372,22 +385,11 @@ export class PelletConfigCard extends PelletElement {
     /** The actions of the card: save, discard, and the reset on a thermostat. */
     private _renderActions(payload: ConfigPayload): TemplateResult {
         const canSave = !this._readOnly && this._dirty && !this._busy;
+        // The order follows the configuration pages of Home Assistant: the reset
+        // on the left, then discard, then save on the right. A destructive action
+        // never sits next to the primary one.
         return html`
-      <div class="actions">
-        <button
-          class="primary"
-          ?disabled=${!canSave}
-          @click=${() => this._save()}
-        >
-          ${this._busy ? t("config.saving") : t("config.save")}
-        </button>
-        <button
-          ?disabled=${!this._dirty || this._busy}
-          @click=${() => this._discard()}
-        >
-          ${t("config.discard")}
-        </button>
-        <span class="spacer"></span>
+      <div class="card-actions actions">
         ${!this._isGeneral
                 ? html`<button
               class="danger"
@@ -397,6 +399,20 @@ export class PelletConfigCard extends PelletElement {
               ${t("config.reset")}
             </button>`
                 : nothing}
+        <span class="spacer"></span>
+        <button
+          ?disabled=${!this._dirty || this._busy}
+          @click=${() => this._discard()}
+        >
+          ${t("config.discard")}
+        </button>
+        <button
+          class="primary"
+          ?disabled=${!canSave}
+          @click=${() => this._save()}
+        >
+          ${this._busy ? t("config.saving") : t("config.save")}
+        </button>
       </div>
       ${this._dirty ? html`<p>${t("config.dirty")}</p>` : nothing}
     `;

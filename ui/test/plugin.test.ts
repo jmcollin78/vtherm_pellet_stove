@@ -13,6 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeHost, defineHaControlMocks } from "@vtherm/dashboard-sdk/testing";
 import type { FakeHost } from "@vtherm/dashboard-sdk/testing";
 
+import { en } from "../src/translations.js";
+
 /** The identifier of the plugin, as Python registers it. */
 const PLUGIN_ID = "vtherm_pellet_stove";
 
@@ -63,6 +65,22 @@ afterEach(() => {
 });
 
 describe("the contributions of the plugin", () => {
+    it("titles the two configuration sections with a key the catalog defines", () => {
+        for (const hook of ["thermostat_config", "general_config"] as const) {
+            for (const entry of host.resolved(hook)) {
+                // `resolved` erases the hook-specific type, so the entry is narrowed
+                // here: a menu entry carries its title as a translation key.
+                const title = (
+                    entry as unknown as { contribution: { title?: string } }
+                ).contribution.title;
+                expect(title).toBe("contribution.card.title");
+                // A title is a key, not a literal: the dashboard shows the raw key
+                // when the catalog does not define it.
+                expect(Object.keys(en)).toContain(String(title));
+            }
+        }
+    });
+
     it("declares exactly the four expected contributions, without an issue", () => {
         expect(host.resolved("global_widget")).toHaveLength(1);
         expect(host.resolved("thermostat_widget")).toHaveLength(1);
@@ -99,9 +117,11 @@ describe("the contributions of the plugin", () => {
         }
     });
 
-    it("gives the overview widget the full width", () => {
+    it("gives the overview widget two columns", () => {
         const [overview] = host.resolved("global_widget");
-        expect(overview?.size?.columns).toBe("full");
+        // Two columns read as the whole row on a two-column dashboard, and keep the
+        // table on one column on a narrow screen.
+        expect(overview?.size?.columns).toBe(2);
     });
 
     it("draws no widget on the overview when no thermostat uses the regulation", () => {

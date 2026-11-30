@@ -270,6 +270,43 @@ describe("the configuration card of a dedicated thermostat", () => {
         expect(textOf(card)).toContain("global");
     });
 
+    it("draws its actions in the Home Assistant order, reset on the left", async () => {
+        const hass = createFakeHass();
+        installServer(hass, server);
+        hass.setState("climate.living_room", "heat");
+        hass.setEntity({
+            entity_id: "climate.living_room",
+            platform: "versatile_thermostat",
+            device_id: "device-1",
+            translation_key: "thermostat",
+        });
+        hass.setDevice({
+            id: "device-1",
+            identifiers: [["versatile_thermostat", "entry-1"]],
+            name: "Living room",
+        });
+
+        const card = await renderCard(hass, "entry-1");
+        const labels = Array.from(
+            card.shadowRoot?.querySelectorAll(".card-actions button") ?? [],
+        ).map((button) => button.textContent?.trim());
+
+        // The configuration pages of Home Assistant put the destructive action on
+        // the left and the primary one on the right.
+        expect(labels).toEqual(["Reset regulation", "Discard", "Save"]);
+    });
+
+    it("draws its content and actions inside a ha-card", async () => {
+        const hass = createFakeHass();
+        installServer(hass, server);
+        const card = await renderCard(hass, "");
+
+        // The dashboard adds no frame around a contribution: the section carries its
+        // own, like the native sections.
+        expect(card.shadowRoot?.querySelector("ha-card")).not.toBeNull();
+        expect(card.shadowRoot?.querySelector("ha-card .card-content")).not.toBeNull();
+    });
+
     it("offers the reset action, and never in the global card", async () => {
         const hass = createFakeHass();
         installServer(hass, server);

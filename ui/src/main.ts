@@ -53,7 +53,10 @@ registerUiPlugin({
             {
                 id: `${PLUGIN_ID}.widget.overview`,
                 component: "vtherm-pellet-overview",
-                size: { columns: "full" },
+                // Two columns read as "the whole row" on a dashboard of two columns,
+                // while a one-column layout keeps the table usable instead of
+                // squeezing it into a full-width block it does not need.
+                size: { columns: 2 },
                 placement: { last: true },
                 // The widget answers "which stoves do I have": an installation without
                 // one must not see an empty card, so it is hidden rather than drawn
@@ -74,7 +77,7 @@ registerUiPlugin({
         thermostat_config: [
             {
                 id: `${PLUGIN_ID}.tab.settings`,
-                title: "contribution.config.title",
+                title: "contribution.card.title",
                 icon: "mdi:stove",
                 component: "vtherm-pellet-config",
                 group: CORE_MENU_GROUPS.features,
@@ -89,7 +92,7 @@ registerUiPlugin({
         general_config: [
             {
                 id: `${PLUGIN_ID}.tab.global`,
-                title: "contribution.config.title",
+                title: "contribution.card.title",
                 icon: "mdi:stove",
                 component: "vtherm-pellet-config",
                 group: CORE_MENU_GROUPS.features,

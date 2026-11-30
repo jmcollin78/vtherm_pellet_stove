@@ -38,7 +38,7 @@ y apparaissent, une carte absente ne laisse sinon aucune trace.
 
 | #   | Où                                    | Attendu                                                                                 | Observé |
 | --- | ------------------------------------- | --------------------------------------------------------------------------------------- | ------- |
-| 1   | Page Tableau de bord (vue d'ensemble) | Carte de synthèse pleine largeur, une ligne par poêle : nom, phase, motif, échéance     | ☐       |
+| 1   | Page Tableau de bord (vue d'ensemble) | Carte de synthèse sur deux colonnes, une ligne par poêle : nom, phase, motif, échéance | ☐       |
 | 2   | Vue d'ensemble du thermostat A        | Carte de diagnostic : phase, chauffe, part de marche, niveau, durées, boost, garde-fous | ☐       |
 | 3   | Menu du thermostat A → Configuration  | Carte de réglages **modifiable**, avec bascule de portée et action de réinitialisation  | ☐       |
 | 4   | Menu général → Configuration          | Carte de réglages de l'entrée globale, **sans** réinitialisation ni bascule de portée   | ☐       |

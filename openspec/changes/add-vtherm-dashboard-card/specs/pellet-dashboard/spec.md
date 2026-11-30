@@ -95,7 +95,8 @@ L'integration SHALL fournir un widget de l'onglet Tableau de bord qui liste tous
 les thermostats en regulation pellet. Chaque ligne SHALL afficher le nom
 convivial du thermostat, sa phase, son dernier motif publie et sa prochaine
 echeance autorisee. Le widget SHALL lire uniquement les etats et attributs
-publies et SHALL NOT appeler de service.
+publies et SHALL NOT appeler de service. Le widget SHALL occuper deux colonnes de
+la grille, et non la largeur entiere.
 
 #### Scenario: Plusieurs poeles en regulation pellet
 
@@ -103,6 +104,13 @@ publies et SHALL NOT appeler de service.
   dashboard affiche le widget
 - **THEN** une ligne est affichee pour chacun, avec son nom, sa phase, son
   dernier motif et son echeance
+
+#### Scenario: Largeur du widget
+
+- **WHEN** le dashboard place le widget de synthese
+- **THEN** il occupe deux colonnes de la grille, ou la totalite de la ligne sur
+  un dashboard qui n'en compte que deux : un tableau de quatre colonnes se lit
+  mieux sur une demi-largeur qu'etire sur toute la page
 
 #### Scenario: Aucun poele en regulation pellet
 
@@ -165,6 +173,19 @@ L'ecriture SHALL etre differee jusqu'a l'action d'enregistrement.
 - **WHEN** le dashboard affiche la carte
 - **THEN** aucune barre d'actions propre au dashboard n'est ajoutee sous la
   carte, la carte gerant elle-meme ses ecritures
+
+#### Scenario: Cadre de la carte
+
+- **WHEN** la carte de configuration est affichee
+- **THEN** elle dessine son propre cadre, avec le meme contenu et la meme zone
+  d'actions que les sections de configuration natives du dashboard
+
+#### Scenario: Ordre des actions
+
+- **WHEN** la carte d'un thermostat dessine ses actions
+- **THEN** l'action de reinitialisation est a gauche, puis l'annulation, puis
+  l'enregistrement a l'extreme droite, comme sur les pages de configuration de
+  Home Assistant
 
 ### Requirement: Card reports the scope of the effective values
 
@@ -233,11 +254,22 @@ l'integration, avec un catalogue anglais comme base obligatoire et un catalogue
 francais. La langue SHALL suivre celle selectionnee dans le dashboard, et une
 langue inconnue SHALL retomber sur l'anglais.
 
+Le titre d'une contribution SHALL etre une cle du catalogue, jamais un litteral.
+Les deux sections de configuration SHALL partager le meme titre.
+
 #### Scenario: Dashboard en francais
 
 - **WHEN** le dashboard fonctionne en francais
 - **THEN** les cartes et les widgets affichent leurs libelles et messages depuis
   le catalogue francais
+
+#### Scenario: Titre de la section de configuration
+
+- **WHEN** le menu d'un thermostat ou le menu general affiche la section du
+  plugin
+- **THEN** le titre affiche est un nom traduit, tire d'une cle du catalogue : un
+  titre qui n'est pas une cle s'afficherait tel quel, et l'utilisateur lirait
+  `contribution.config.title` au lieu d'un nom
 
 #### Scenario: Langue inconnue
 

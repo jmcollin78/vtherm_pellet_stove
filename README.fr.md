@@ -54,7 +54,7 @@ Si le dashboard [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) e
 
 | Carte                  | Emplacement                              | Apport                                                                               |
 | ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |
-| Synthèse               | Onglet *Tableau de bord*, pleine largeur | Tous les poêles en régulation pellet : phase, dernier motif, prochaine échéance.     |
+| Synthèse               | Onglet *Tableau de bord*, deux colonnes | Tous les poêles en régulation pellet : phase, dernier motif, prochaine échéance.     |
 | Diagnostic             | Vue d'ensemble d'un thermostat           | Phase, part de marche, niveau, durée écoulée, boost et garde-fous, en lecture seule. |
 | Réglages du thermostat | Menu d'un thermostat                     | Édition des réglages pellet du seul thermostat, portée, réinitialisation.            |
 | Réglages globaux       | Menu général                             | Édition de l'entrée de defaults globaux, sans réinitialisation.                      |

@@ -1308,10 +1308,17 @@ const Ze = "vtherm_pellet_stove", Xn = "reset", Y = class Y extends k {
     return Object.keys(this._changes).length > 0;
   }
   render() {
-    return this.hass === void 0 ? p`` : this._loadError !== void 0 ? p`<p class="error">${this._loadError}</p>` : this._payload === void 0 ? p`` : p`
-      <h2>${u("config.title")}</h2>
-      ${this._renderScope(this._payload)} ${this._renderNotice()}
-      ${this._renderFields(this._payload)} ${this._renderActions(this._payload)}
+    return this.hass === void 0 ? p`` : this._loadError !== void 0 ? p`<ha-card>
+        <div class="card-content"><p class="error">${this._loadError}</p></div>
+      </ha-card>` : this._payload === void 0 ? p`` : p`
+      <ha-card>
+        <div class="card-content">
+          <h2>${u("config.title")}</h2>
+          ${this._renderScope(this._payload)} ${this._renderNotice()}
+          ${this._renderFields(this._payload)}
+        </div>
+        ${this._renderActions(this._payload)}
+      </ha-card>
     `;
   }
   // -------------------------------------------------------------------
@@ -1409,21 +1416,7 @@ const Ze = "vtherm_pellet_stove", Xn = "reset", Y = class Y extends k {
   _renderActions(e) {
     const t = !this._readOnly && this._dirty && !this._busy;
     return p`
-      <div class="actions">
-        <button
-          class="primary"
-          ?disabled=${!t}
-          @click=${() => this._save()}
-        >
-          ${this._busy ? u("config.saving") : u("config.save")}
-        </button>
-        <button
-          ?disabled=${!this._dirty || this._busy}
-          @click=${() => this._discard()}
-        >
-          ${u("config.discard")}
-        </button>
-        <span class="spacer"></span>
+      <div class="card-actions actions">
         ${this._isGeneral ? f : p`<button
               class="danger"
               ?disabled=${this._busy || e.entry_id === null}
@@ -1431,6 +1424,20 @@ const Ze = "vtherm_pellet_stove", Xn = "reset", Y = class Y extends k {
             >
               ${u("config.reset")}
             </button>`}
+        <span class="spacer"></span>
+        <button
+          ?disabled=${!this._dirty || this._busy}
+          @click=${() => this._discard()}
+        >
+          ${u("config.discard")}
+        </button>
+        <button
+          class="primary"
+          ?disabled=${!t}
+          @click=${() => this._save()}
+        >
+          ${this._busy ? u("config.saving") : u("config.save")}
+        </button>
       </div>
       ${this._dirty ? p`<p>${u("config.dirty")}</p>` : f}
     `;
@@ -1579,16 +1586,20 @@ Y.properties = {
       color: var(--error-color);
       border: 1px solid var(--error-color);
     }
+    /* The frame is a ha-card, as in the native sections of the dashboard: the
+       content and the actions use the same paddings. A version of Home Assistant
+       without ha-card still renders the children, only without the frame. */
+    .card-content {
+      padding: 16px;
+    }
+    .card-actions {
+      padding: 8px 16px 16px;
+    }
     .actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 16px;
-      padding-top: 12px;
       border-top: 1px solid var(--divider-color);
-    }
-    .actions .spacer {
-      flex: 1 1 auto;
     }
     button {
       font: inherit;
@@ -1891,7 +1902,10 @@ Ut({
       {
         id: `${H}.widget.overview`,
         component: "vtherm-pellet-overview",
-        size: { columns: "full" },
+        // Two columns read as "the whole row" on a dashboard of two columns,
+        // while a one-column layout keeps the table usable instead of
+        // squeezing it into a full-width block it does not need.
+        size: { columns: 2 },
         placement: { last: !0 },
         // The widget answers "which stoves do I have": an installation without
         // one must not see an empty card, so it is hidden rather than drawn
@@ -1911,7 +1925,7 @@ Ut({
     thermostat_config: [
       {
         id: `${H}.tab.settings`,
-        title: "contribution.config.title",
+        title: "contribution.card.title",
         icon: "mdi:stove",
         component: "vtherm-pellet-config",
         group: Pe.features,
@@ -1925,7 +1939,7 @@ Ut({
     general_config: [
       {
         id: `${H}.tab.global`,
-        title: "contribution.config.title",
+        title: "contribution.card.title",
         icon: "mdi:stove",
         component: "vtherm-pellet-config",
         group: Pe.features,

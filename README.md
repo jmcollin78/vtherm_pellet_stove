@@ -56,7 +56,7 @@ If the [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) is install
 
 | Card                | Location                   | Value                                                                        |
 | ------------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| Overview            | Dashboard tab, full width  | Every stove in the pellet regulation: phase, last reason, next deadline.     |
+| Overview            | Dashboard tab, two columns | Every stove in the pellet regulation: phase, last reason, next deadline.     |
 | Diagnostics         | Overview of one thermostat | Phase, on-percent, level, elapsed time, boost and guard-rails, read-only.    |
 | Thermostat settings | Menu of one thermostat     | Edits the pellet settings of that thermostat alone, the scope and the reset. |
 | Global settings     | General menu               | Edits the global defaults entry, without the reset action.                   |
