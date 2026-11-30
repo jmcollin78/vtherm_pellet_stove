@@ -100,6 +100,9 @@
 
 ## 9. Verification fonctionnelle
 
+> Grille de recette detaillee : `tech-docs/verification-dashboard.md`. Chaque
+> tache ci-dessous y correspond a une section du meme numero.
+
 - [ ] 9.1 Verifier les quatre contributions dans un dashboard reel, avec le
       capteur retrouve par le chemin standard du SDK.
 - [ ] 9.2 Verifier le parcours complet d'edition : modification, refus de
