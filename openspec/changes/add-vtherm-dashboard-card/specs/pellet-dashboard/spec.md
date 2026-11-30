@@ -1,0 +1,247 @@
+# Spec Delta
+
+## Purpose
+
+Definir la presence de `vtherm_pellet_stove` dans le dashboard Versatile
+Thermostat : declaration conditionnelle, contributions visibles, lecture et
+ecriture des reglages par une API dediee a l'integration, portee globale ou
+dediee, action de reinitialisation, et textes des cartes.
+
+## ADDED Requirements
+
+### Requirement: Plugin works without VTherm Dashboard
+
+L'integration SHALL rester pleinement fonctionnelle lorsque le dashboard n'est
+pas installe. Le dashboard SHALL etre declare comme dependance d'ordre de
+demarrage facultative, jamais comme dependance obligatoire, et son absence SHALL
+NOT lever d'erreur, SHALL NOT journaliser d'avertissement et SHALL NOT empecher
+la creation d'une entite.
+
+#### Scenario: Dashboard absent au demarrage
+
+- **WHEN** l'integration demarre alors que le dashboard n'est pas installe
+- **THEN** l'integration se charge normalement et publie son capteur de
+  diagnostic comme d'habitude
+
+#### Scenario: Aucun echec visible du dashboard manquant
+
+- **WHEN** le dashboard est absent et que l'utilisateur consulte le journal de
+  l'integration
+- **THEN** aucun erreur ni avertissement concernant le dashboard absent n'est
+  enregistre
+
+#### Scenario: Dashboard installe apres l'integration
+
+- **WHEN** le dashboard est installe alors que l'integration est deja chargee
+- **THEN** l'integration ne contribue aucune carte jusqu'a son rechargement, et
+  ses entites continuent de fonctionner
+
+### Requirement: UI plugin registration is conditional
+
+L'integration SHALL declarer son module JavaScript aupres de l'API du dashboard
+uniquement lorsque le dashboard est present dans l'instance Home Assistant en
+cours. La declaration SHALL porter une plage de versions de dashboard supportees
+et le module SHALL etre servi depuis un chemin statique local appartenant a
+l'integration. La declaration SHALL etre retiree au dechargement de
+l'integration.
+
+#### Scenario: Enregistrement quand le dashboard est present
+
+- **WHEN** l'integration demarre et que le dashboard est charge
+- **THEN** l'integration declare son module avec une contrainte de version et
+  l'expose sur un chemin statique local
+
+#### Scenario: Enregistrement ignore sans dashboard
+
+- **WHEN** l'integration demarre et que le dashboard n'est pas charge
+- **THEN** aucune declaration n'est faite et aucun chemin statique n'est requis
+
+#### Scenario: Retrait au dechargement
+
+- **WHEN** l'integration est dechargee
+- **THEN** la declaration du module est retiree du registre du dashboard
+
+### Requirement: Sensor is discoverable on the thermostat device
+
+Le capteur de diagnostic SHALL etre rattache a l'appareil du thermostat
+Versatile Thermostat, afin que le SDK du dashboard le trouve a partir de
+l'identifiant de l'entree du thermostat. Le rattachement SHALL conserver la cle
+de traduction, l'`unique_id` et, autant que Home Assistant le permette,
+l'`entity_id` existant. Lorsque l'appareil du thermostat ne peut pas etre
+resolu, l'integration SHALL retomber sur un appareil propre afin qu'aucun
+capteur ne disparaisse.
+
+#### Scenario: Capteur trouve par le chemin standard du SDK
+
+- **WHEN** un thermostat en regulation pellet possede un capteur de diagnostic
+- **THEN** la recherche des entites de l'entree du thermostat par le SDK retourne
+  ce capteur par sa cle de traduction `pellet_debug`
+
+#### Scenario: Identite conservee apres le changement d'appareil
+
+- **WHEN** une installation existante passe a cette version
+- **THEN** l'`entity_id` et l'`unique_id` du capteur restent inchanges, seul son
+  appareil de rattachement et son nom affiche changent
+
+#### Scenario: Repli quand l'appareil du thermostat est introuvable
+
+- **WHEN** le thermostat cible n'a pas encore d'appareil dans le registre
+- **THEN** le capteur est cree sur un appareil propre a l'integration au lieu
+  d'etre omis
+
+### Requirement: Overview card lists every pellet thermostat
+
+L'integration SHALL fournir un widget de l'onglet Tableau de bord qui liste tous
+les thermostats en regulation pellet. Chaque ligne SHALL afficher le nom
+convivial du thermostat, sa phase, son dernier motif publie et sa prochaine
+echeance autorisee. Le widget SHALL lire uniquement les etats et attributs
+publies et SHALL NOT appeler de service.
+
+#### Scenario: Plusieurs poeles en regulation pellet
+
+- **WHEN** plusieurs thermostats en regulation pellet existent et que le
+  dashboard affiche le widget
+- **THEN** une ligne est affichee pour chacun, avec son nom, sa phase, son
+  dernier motif et son echeance
+
+#### Scenario: Aucun poele en regulation pellet
+
+- **WHEN** aucun thermostat n'utilise la regulation pellet
+- **THEN** le widget n'est pas affiche
+
+#### Scenario: Valeur absente
+
+- **WHEN** un poele ne publie pas d'echeance exploitable
+- **THEN** la colonne affiche l'absence de valeur au lieu d'une valeur inventee
+  ou de zero
+
+### Requirement: Thermostat card shows the pellet diagnosis
+
+L'integration SHALL fournir un widget de la vue d'ensemble d'un thermostat qui
+presente les etats de diagnostic de la regulation pellet. Le widget SHALL
+s'afficher exactement pour les thermostats en regulation pellet et SHALL NOT
+inventer de valeur lorsqu'une donnee manque.
+
+#### Scenario: Thermostat en regulation pellet
+
+- **WHEN** le thermostat affiche utilise la regulation pellet
+- **THEN** le widget presente la phase, l'etat de chauffe, la part de marche, le
+  niveau courant, la duree ecoulee, l'etat du boost et les garde-fous publies
+
+#### Scenario: Thermostat sans regulation pellet
+
+- **WHEN** le thermostat affiche n'utilise pas la regulation pellet
+- **THEN** le widget n'est pas affiche
+
+### Requirement: Configuration card edits the effective settings
+
+L'integration SHALL fournir une carte de configuration dans le menu d'un
+thermostat en regulation pellet et une carte equivalente pour l'entree globale
+dans le menu general. Chaque carte SHALL afficher les valeurs effectivement
+utilisees, les rendre modifiables et les enregistrer, et SHALL dessiner sa propre
+barre d'actions avec une action d'enregistrement et une action d'annulation.
+L'ecriture SHALL etre differee jusqu'a l'action d'enregistrement.
+
+#### Scenario: Modification puis enregistrement
+
+- **WHEN** l'utilisateur modifie plusieurs valeurs puis active l'enregistrement
+- **THEN** toutes les valeurs modifiees sont ecrites en une seule operation et la
+  carte affiche les valeurs enregistrees
+
+#### Scenario: Annulation d'une modification
+
+- **WHEN** l'utilisateur annule apres avoir modifie des valeurs sans enregistrer
+- **THEN** les valeurs affichees reviennent a celles qui sont effectivement
+  utilisees et aucune ecriture n'est faite
+
+#### Scenario: Refus de validation
+
+- **WHEN** une valeur sort de la plage autorisee est enregistree
+- **THEN** l'erreur est affichee au voisinage du champ concerne et aucune valeur
+  n'est ecrite
+
+#### Scenario: Barre d'actions propre a la carte
+
+- **WHEN** le dashboard affiche la carte
+- **THEN** aucune barre d'actions propre au dashboard n'est ajoutee sous la
+  carte, la carte gerant elle-meme ses ecritures
+
+### Requirement: Card reports the scope of the effective values
+
+Chaque carte SHALL indiquer si les valeurs affichees proviennent de l'entree
+globale ou d'une entree dediee au thermostat. La carte d'un thermostat SHALL
+proposer une commande de changement de portee qui SHALL creer une entree dediee
+en reprenant les valeurs effectives courantes, ou supprimer l'entree dediee pour
+revenir a l'entree globale. Le changement de portee SHALL prendre effet
+immediatement et SHALL NOT dependre de l'action d'enregistrement.
+
+#### Scenario: Valeurs venant de l'entree globale
+
+- **WHEN** un thermostat n'a pas d'entree dediee et que sa carte est affichee
+- **THEN** la carte indique que les valeurs viennent de l'entree globale et les
+  presente comme non modifiables tant que la portee n'a pas change
+
+#### Scenario: Personnalisation d'un thermostat
+
+- **WHEN** l'utilisateur demande a personnaliser un thermostat couvert par
+  l'entree globale
+- **THEN** une entree dediee est creee avec les valeurs effectives courantes et
+  la carte devient modifiable
+
+#### Scenario: Retour a l'entree globale
+
+- **WHEN** l'utilisateur retire la personnalisation d'un thermostat
+- **THEN** l'entree dediee est supprimee et la carte affiche de nouveau les
+  valeurs de l'entree globale
+
+#### Scenario: Aucune perte de valeur a la bascule
+
+- **WHEN** l'utilisateur personnalise un thermostat sans avoir modifie aucune
+  valeur au prealable
+- **THEN** la regulation du thermostat continue avec les memes valeurs effectives
+
+### Requirement: Reset action is available from the thermostat card
+
+La carte de configuration d'un thermostat SHALL proposer une action de
+reinitialisation qui invoque le service de reinitialisation existant sur le
+thermostat concerne. L'action SHALL etre disponible uniquement dans la carte d'un
+thermostat, jamais dans la carte de l'entree globale. Lorsque la reinitialisation
+est refusee, la carte SHALL afficher le motif du refus.
+
+#### Scenario: Reinitialisation acceptee
+
+- **WHEN** le poele est a l'arret et que l'utilisateur active l'action de
+  reinitialisation
+- **THEN** le service de reinitialisation est appele sur le thermostat et un
+  retour de succes est visible dans la carte
+
+#### Scenario: Reinitialisation refusee
+
+- **WHEN** le poele n'est pas dans un etat permettant la reinitialisation
+- **THEN** la carte affiche le motif du refus et l'etat de la regulation reste
+  inchange
+
+#### Scenario: Carte de l'entree globale
+
+- **WHEN** la carte de l'entree globale est affichee
+- **THEN** elle ne propose aucune action de reinitialisation
+
+### Requirement: Contribution text comes from the plugin
+
+Chaque texte visible des cartes et des widgets SHALL etre fourni par
+l'integration, avec un catalogue anglais comme base obligatoire et un catalogue
+francais. La langue SHALL suivre celle selectionnee dans le dashboard, et une
+langue inconnue SHALL retomber sur l'anglais.
+
+#### Scenario: Dashboard en francais
+
+- **WHEN** le dashboard fonctionne en francais
+- **THEN** les cartes et les widgets affichent leurs libelles et messages depuis
+  le catalogue francais
+
+#### Scenario: Langue inconnue
+
+- **WHEN** la langue du dashboard n'a pas de catalogue correspondant dans
+  l'integration
+- **THEN** les cartes et les widgets affichent leurs textes depuis le catalogue
+  anglais
