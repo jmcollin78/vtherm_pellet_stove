@@ -94,9 +94,9 @@
 
 ## 8. Bundle publie
 
-- [ ] 8.1 Compiler et committer `custom_components/vtherm_pellet_stove/www/vtherm-pellet-stove.js`.
-- [ ] 8.2 Verifier que le bundle ne contient aucun import nu non resolu.
-- [ ] 8.3 Verifier qu'un rebuild local reproduit le fichier committe.
+- [x] 8.1 Compiler et committer `custom_components/vtherm_pellet_stove/www/vtherm-pellet-stove.js`.
+- [x] 8.2 Verifier que le bundle ne contient aucun import nu non resolu.
+- [x] 8.3 Verifier qu'un rebuild local reproduit le fichier committe.
 
 ## 9. Verification fonctionnelle
 
@@ -113,19 +113,19 @@
 
 ## 10. Documentation
 
-- [ ] 10.1 Documenter les quatre cartes et le modele de portee dans
+- [x] 10.1 Documenter les quatre cartes et le modele de portee dans
       `documentation/fr/`.
-- [ ] 10.2 Porter le meme contenu dans `documentation/en/`.
-- [ ] 10.3 Completer `tech-docs/` avec le contrat des commandes WebSocket et la
+- [x] 10.2 Porter le meme contenu dans `documentation/en/`.
+- [x] 10.3 Completer `tech-docs/` avec le contrat des commandes WebSocket et la
       regle du bundle committe.
-- [ ] 10.4 Mettre a jour `README.fr.md` et `README.md` : plus-value du dashboard
+- [x] 10.4 Mettre a jour `README.fr.md` et `README.md` : plus-value du dashboard
       et rupture du nom du capteur.
-- [ ] 10.5 Verifier la coherence entre le `CHANGELOG.md` et les specifs livrees.
+- [x] 10.5 Verifier la coherence entre le `CHANGELOG.md` et les specifs livrees.
 
 ## 11. Validation finale
 
-- [ ] 11.1 Executer la suite de tests complete et obtenir une absence de
+- [x] 11.1 Executer la suite de tests complete et obtenir une absence de
       regression.
-- [ ] 11.2 Valider le changement OpenSpec.
-- [ ] 11.3 Relire le diff a la recherche d'identifiants de configuration ou de
+- [x] 11.2 Valider le changement OpenSpec.
+- [x] 11.3 Relire le diff a la recherche d'identifiants de configuration ou de
       noms de commandes codes en dur hors de `const.py`.

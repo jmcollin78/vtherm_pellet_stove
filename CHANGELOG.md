@@ -1,5 +1,48 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Cartes du dashboard Versatile Thermostat.** L'intégration déclare un module
+  UI au dashboard (`vtherm_dashboard`) : une synthèse des poêles en régulation
+  pellet, un diagnostic en lecture seule par thermostat, une carte de réglages
+  pour un thermostat et la carte équivalente pour l'entrée globale. Le dashboard
+  reste facultatif : son absence ne produit ni erreur ni avertissement.
+- Les cartes lisent les valeurs **effectivement utilisées** et les écrivent par
+  une API WebSocket interne (`config/get`, `config/save`, `config/scope`),
+  réservée aux administrateurs. Un lot refusé renvoie une erreur **par champ**,
+  affichée au voisinage du champ fautif.
+- Le changement de portée (entrée globale ↔ entrée dédiée) prend effet
+  immédiatement et **copie les valeurs effectives** : la régulation ne change pas
+  au moment de la bascule.
+- Les bornes numériques du formulaire d'options sont extraites dans `const.py` et
+  partagées avec la validation des commandes, avec un test d'égalité : les deux
+  chemins d'écriture appliquent la même règle.
+- Projet `ui/` : sources TypeScript, tests unitaires Vitest et documentation de
+  build. Le bundle `custom_components/vtherm_pellet_stove/www/vtherm-pellet-stove.js`
+  est **committé**, car aucune CI du dépôt n'installe Node.
+- Documentation utilisateur (FR/EN) des quatre cartes et du modèle de portée,
+  plus `tech-docs/dashboard-websocket-contract.md` pour le contrat des commandes.
+
+### Changed
+
+- **Dépendance `vtherm_api` relevée de `>=0.7.0` à `>=0.13.1`.** Cette version
+  minimale est la première publiée qui expose le registre de plugins UI
+  (`VThermAPI.register_ui_plugin` / `unregister_ui_plugin`), sans lequel
+  l'intégration ne peut pas déclarer ses cartes au dashboard. Le virtualenv de
+  développement, figé sur `0.8.0`, a été aligné sur cette exigence.
+- `vtherm_dashboard` et `http` sont déclarés dans `after_dependencies` : le
+  dashboard est une dépendance d'ordre de démarrage facultative, jamais une
+  dépendance obligatoire.
+- **Rupture — nom affiché du capteur de diagnostic.** Le capteur est désormais
+  rattaché à l'appareil du thermostat VTherm, afin que le SDK du dashboard le
+  trouve par son chemin standard. L'`entity_id` et l'`unique_id` sont conservés,
+  ainsi que l'historique et les automatisations existantes ; seul l'appareil de
+  rattachement et le nom affiché changent. En cas d'échec de résolution de
+  l'appareil du thermostat, le capteur retombe sur un appareil propre au plugin
+  plutôt que d'être omis.
+
 ## [1.0.0] — 2026-10-22
 
 ### Added

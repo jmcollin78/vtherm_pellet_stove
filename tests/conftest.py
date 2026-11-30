@@ -12,6 +12,7 @@ and the stubs below are skipped when HA is already importable).
 
 from __future__ import annotations
 
+import importlib
 import sys
 import types
 from pathlib import Path
@@ -88,8 +89,21 @@ def _ensure_homeassistant_stubs() -> None:
 
 
 def _ensure_vtherm_api_stubs() -> None:
-    """Stub out vtherm_api if it is not installed."""
+    """Stub out vtherm_api only when it is not installed.
+
+    The real package is preferred whenever it can be imported: the integration
+    uses more than its logger (the API that owns the algorithm factory and the
+    UI plugin registry), and a stub would hide that surface from the tests.
+    """
+
     if "vtherm_api" in sys.modules:
+        return
+
+    try:
+        importlib.import_module("vtherm_api.log_collector")
+    except ImportError:
+        pass
+    else:
         return
 
     vtherm_api = types.ModuleType("vtherm_api")
@@ -111,6 +125,20 @@ def _ensure_vtherm_api_stubs() -> None:
     )
 
 
+def _ensure_integration_importable(name: str, path: Path) -> None:
+    """Import the real package, falling back to a stub when its imports fail.
+
+    The integration ``__init__.py`` exposes the pieces the dashboard contract
+    relies on (the module version, the UI plugin declaration), so it must really
+    run when its dependencies are installed. Without Home Assistant, the stub
+    keeps the pure business logic importable.
+    """
+    try:
+        importlib.import_module(name)
+    except Exception:  # noqa: BLE001 - any import failure means "stub it"
+        _ensure_package_stub(name, path)
+
+
 # ---------------------------------------------------------------------------
 # Bootstrap
 # ---------------------------------------------------------------------------
@@ -121,5 +149,7 @@ _ensure_vtherm_api_stubs()
 
 # Register the custom_components package so that relative imports work.
 _ensure_package_stub("custom_components", CUSTOM_COMPONENTS_ROOT)
-_ensure_package_stub("custom_components.vtherm_pellet_stove", INTEGRATION_ROOT)
+_ensure_integration_importable(
+    "custom_components.vtherm_pellet_stove", INTEGRATION_ROOT
+)
 _ensure_package_stub("custom_components.versatile_thermostat", VERSATILE_THERMOSTAT_ROOT)

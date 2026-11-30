@@ -24,6 +24,13 @@
     - [5.1 Entrée de defaults globaux](#51-entrée-de-defaults-globaux)
     - [5.2 Entrée par thermostat](#52-entrée-par-thermostat)
     - [5.3 Options flow](#53-options-flow)
+  - [5 bis. Dashboard Versatile Thermostat](#5-bis-dashboard-versatile-thermostat)
+    - [Les quatre cartes](#les-quatre-cartes)
+    - [Portée des valeurs](#portée-des-valeurs)
+    - [Modifier et enregistrer](#modifier-et-enregistrer)
+    - [Réinitialiser la régulation](#réinitialiser-la-régulation)
+    - [Le capteur de diagnostic a changé d'appareil](#le-capteur-de-diagnostic-a-changé-dappareil)
+    - [« Je ne vois aucune carte »](#-je-ne-vois-aucune-carte-)
   - [6. Référence des paramètres](#6-référence-des-paramètres)
     - [Hystérésis](#hystérésis)
     - [Garde-fous pellet](#garde-fous-pellet)
@@ -208,6 +215,60 @@ Les valeurs par thermostat ont toujours la priorité sur les defaults globaux.
 ### 5.3 Options flow
 
 Les deux types d'entrées (globale et par thermostat) exposent un bouton **Options** permettant de modifier les paramètres sans réinstaller. Les modifications sont appliquées immédiatement : les VTherm ciblés sont rechargés automatiquement.
+
+---
+
+## 5 bis. Dashboard Versatile Thermostat
+
+Si le dashboard [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) est installé, le plugin y ajoute quatre éléments. Le dashboard reste **facultatif** : sans lui, le plugin fonctionne exactement comme avant, sans erreur ni avertissement dans le journal.
+
+### Les quatre cartes
+
+| Carte            | Où elle apparaît                   | Ce qu'elle fait                                                                       |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------- |
+| **Synthèse**     | Onglet *Tableau de bord*, pleine largeur | Un tableau : un poêle par ligne, avec sa phase, son dernier motif et sa prochaine échéance. |
+| **Diagnostic**   | Vue d'ensemble d'un thermostat     | Phase, part de marche, niveau courant, durée écoulée, boost et garde-fous. Lecture seule. |
+| **Réglages du thermostat** | Menu d'un thermostat     | Modifie les réglages pellet du seul thermostat. Inclut la portée et la réinitialisation. |
+| **Réglages globaux** | Menu général                  | Modifie l'entrée de defaults globaux. Mêmes champs, sans réinitialisation.             |
+
+La synthèse n'apparaît pas si aucun thermostat n'utilise `pellet_regulation`, et les cartes d'un thermostat n'apparaissent que sur un thermostat en régulation pellet.
+
+### Portée des valeurs
+
+Chaque thermostat reçoit ses réglages soit de l'entrée **globale**, soit d'une entrée **dédiée**. La carte indique toujours de quelle portée viennent les valeurs affichées.
+
+- **Personnaliser ce thermostat** crée une entrée dédiée en **copiant les valeurs effectives courantes**. La régulation ne change donc pas d'un iota au moment de la bascule.
+- **Utiliser les valeurs globales** supprime l'entrée dédiée et fait retomber le thermostat sur l'entrée globale.
+
+La bascule de portée prend effet **immédiatement**, sans attendre l'enregistrement : elle crée ou supprime une entrée de configuration, ce qui est une modification structurelle. Tant que les valeurs viennent de l'entrée globale, les champs de la carte d'un thermostat sont en lecture seule — c'est le prix à payer pour que l'écriture ailleurs que dans l'entrée qui possède les valeurs soit impossible.
+
+### Modifier et enregistrer
+
+La carte fonctionne en brouillon :
+
+1. Modifier un ou plusieurs champs — ils sont signalés comme non enregistrés.
+2. **Enregistrer** écrit toutes les modifications en une seule opération.
+3. **Annuler** revient aux valeurs effectivement utilisées, sans rien écrire.
+
+Si une valeur sort de la plage autorisée, l'intégration refuse **tout le lot** et l'erreur s'affiche au voisinage du champ fautif. Aucune valeur n'est écrite dans ce cas.
+
+### Réinitialiser la régulation
+
+La carte d'un thermostat propose **Réinitialiser la régulation**, qui appelle le service `vtherm_pellet_stove.reset` existant. L'action est absente de la carte globale : le service vise une entité `climate`, et l'entrée globale n'en désigne aucune.
+
+Un refus est explicité dans la carte : le thermostat n'était pas à l'arrêt, il est verrouillé, il n'est pas prêt, ou l'état n'a pas pu être enregistré.
+
+### Le capteur de diagnostic a changé d'appareil
+
+Cette version rattache le capteur de diagnostic du plugin à **l'appareil du thermostat VTherm** au lieu d'un appareil propre au plugin. C'est ce qui permet au dashboard de le retrouver par le chemin standard du SDK.
+
+Rupture assumée, à connaître : **le nom affiché du capteur change** (il dérive désormais du nom du thermostat). En revanche, l'`entity_id` et l'`unique_id` sont conservés, donc vos automatisations, votre historique et vos cartes existantes continuent de fonctionner. Si l'appareil du thermostat ne peut pas être résolu, le capteur est créé sur un appareil propre au plugin plutôt que d'être omis.
+
+### « Je ne vois aucune carte »
+
+- Vérifier que le dashboard est installé **et chargé** : le plugin ne contribue rien s'il démarre avant lui. Un rechargement de l'intégration après l'installation du dashboard suffit.
+- Forcer le rechargement du navigateur (`Ctrl+Shift+R`) : le module est importé par une URL versionnée.
+- Consulter le journal du dashboard : un module absent ou en échec y apparaît.
 
 ---
 

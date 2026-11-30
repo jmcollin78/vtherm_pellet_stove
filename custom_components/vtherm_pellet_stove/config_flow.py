@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from .const import (
+    CONFIG_FIELDS,
     CONF_COOLDOWN_DURATION_MIN,
     CONF_HYSTERESIS_OFF,
     CONF_HYSTERESIS_ON,
@@ -27,6 +28,7 @@ from .const import (
     CONF_TARGET_VTHERM,
     DEFAULT_OPTIONS,
     DOMAIN,
+    ConfigField,
 )
 
 _VTHERM_DOMAIN = "versatile_thermostat"
@@ -66,120 +68,46 @@ def resolve_underlying_domain_by_unique_id(hass: Any, unique_id: str) -> str | N
     return _resolve_underlying_domain_from_entry(hass, unique_id)
 
 
+def _field_selector(field: ConfigField) -> selector.Selector:
+    """Return the HA selector drawing one option field.
+
+    The selector is built from :data:`CONFIG_FIELDS`, so the bounds shown by the
+    options form are the ones the WebSocket commands validate against.
+    """
+    if field.kind == "boolean":
+        return selector.BooleanSelector()
+    if field.kind == "text_list":
+        return selector.TextSelector(selector.TextSelectorConfig(multiple=True))
+    if field.kind == "select":
+        return selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(field.options),
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        )
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=field.min,
+            max=field.max,
+            step=field.step,
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
+
+
 def build_options_schema(defaults: dict[str, Any]) -> vol.Schema:
-    """Build the shared options schema from the given defaults."""
+    """Build the shared options schema from the given defaults.
+
+    The keys, order and bounds come from :data:`CONFIG_FIELDS`: a second write
+    path (the dashboard cards, through the WebSocket commands) validates against
+    the same table, so the two cannot drift apart.
+    """
     return vol.Schema(
         {
-            # -- Hysteresis --------------------------------------------------
-            vol.Optional(
-                CONF_HYSTERESIS_ON,
-                default=defaults.get(CONF_HYSTERESIS_ON),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0.0, max=5.0, step=0.01,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Optional(
-                CONF_HYSTERESIS_OFF,
-                default=defaults.get(CONF_HYSTERESIS_OFF),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0.0, max=5.0, step=0.01,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Optional(
-                CONF_MIN_ON_PERCENT,
-                default=defaults.get(CONF_MIN_ON_PERCENT),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0.0, max=1.0, step=0.01,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Optional(
-                CONF_MAX_ON_PERCENT,
-                default=defaults.get(CONF_MAX_ON_PERCENT),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0.0, max=1.0, step=0.01,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            # -- Pellet guard-rails ------------------------------------------
-            vol.Optional(
-                CONF_MIN_ON_DURATION_MIN,
-                default=defaults.get(CONF_MIN_ON_DURATION_MIN),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0, max=240, step=1,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Optional(
-                CONF_MIN_OFF_DURATION_MIN,
-                default=defaults.get(CONF_MIN_OFF_DURATION_MIN),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0, max=240, step=1,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Optional(
-                CONF_COOLDOWN_DURATION_MIN,
-                default=defaults.get(CONF_COOLDOWN_DURATION_MIN),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0, max=60, step=1,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Optional(
-                CONF_SAFETY_ROOM_TEMP,
-                default=defaults.get(CONF_SAFETY_ROOM_TEMP),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=15.0, max=40.0, step=0.1,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            # -- Power level control -----------------------------------------
-            vol.Optional(
-                CONF_POWER_CONTROL_ENABLED,
-                default=defaults.get(CONF_POWER_CONTROL_ENABLED),
-            ): selector.BooleanSelector(),
-            vol.Optional(
-                CONF_POWER_CONTROL_ATTRIBUTE,
-                default=defaults.get(CONF_POWER_CONTROL_ATTRIBUTE),
-            ): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=["fan_mode", "preset_mode"],
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            vol.Optional(
-                CONF_POWER_DEFAULT_LEVEL_INDEX,
-                default=defaults.get(CONF_POWER_DEFAULT_LEVEL_INDEX),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0, max=10, step=1,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Optional(
-                CONF_POWER_BOOST_ENABLED,
-                default=defaults.get(CONF_POWER_BOOST_ENABLED),
-            ): selector.BooleanSelector(),
-            vol.Optional(
-                CONF_POWER_BOOST_DURATION_MIN,
-                default=defaults.get(CONF_POWER_BOOST_DURATION_MIN),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0, max=120, step=1,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
+            vol.Optional(field.key, default=defaults.get(field.key)): _field_selector(
+                field
+            )
+            for field in CONFIG_FIELDS
         }
     )
 

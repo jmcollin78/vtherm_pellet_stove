@@ -6,6 +6,10 @@
     "dependencies": [
         "versatile_thermostat"
     ],
+    "after_dependencies": [
+        "http",
+        "vtherm_dashboard"
+    ],
     "integration_type": "service",
     "iot_class": "calculated",
     "codeowners": [
@@ -14,7 +18,7 @@
     "documentation": "https://github.com/jmcollin78/vtherm_pellet_stove",
     "issue_tracker": "https://github.com/jmcollin78/vtherm_pellet_stove/issues",
     "requirements": [
-        "vtherm_api>=0.7.0"
+        "vtherm_api>=0.13.1"
     ],
     "version": "2.0.0"
 }

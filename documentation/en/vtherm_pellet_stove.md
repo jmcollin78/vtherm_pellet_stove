@@ -24,6 +24,13 @@
     - [5.1 Global defaults entry](#51-global-defaults-entry)
     - [5.2 Per-thermostat entry](#52-per-thermostat-entry)
     - [5.3 Options flow](#53-options-flow)
+  - [5 bis. Versatile Thermostat dashboard](#5-bis-versatile-thermostat-dashboard)
+    - [The four cards](#the-four-cards)
+    - [Scope of the values](#scope-of-the-values)
+    - [Editing and saving](#editing-and-saving)
+    - [Resetting the regulation](#resetting-the-regulation)
+    - [The diagnostic sensor moved to another device](#the-diagnostic-sensor-moved-to-another-device)
+    - ["I do not see any card"](#i-do-not-see-any-card)
   - [6. Configuration reference](#6-configuration-reference)
     - [Hysteresis](#hysteresis)
     - [Pellet guard-rails](#pellet-guard-rails)
@@ -208,6 +215,60 @@ Per-thermostat values always take precedence over the global defaults.
 ### 5.3 Options flow
 
 Both the global entry and per-thermostat entries expose an **Options** button that lets you change parameters without reinstalling. Changes are applied immediately: the targeted VTherm(s) are reloaded automatically.
+
+---
+
+## 5 bis. Versatile Thermostat dashboard
+
+If the [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) is installed, the plugin adds four elements to it. The dashboard is **optional**: without it, the plugin behaves exactly as before, with no error and no warning in the log.
+
+### The four cards
+
+| Card                     | Where it appears                       | What it does                                                                        |
+| ------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------- |
+| **Overview**             | Dashboard tab, full width              | A table: one stove per row, with its phase, its last reason and its next deadline.   |
+| **Diagnostics**          | Overview of one thermostat             | Phase, on-percent, current level, elapsed time, boost and guard-rails. Read-only.    |
+| **Thermostat settings**  | Menu of one thermostat                 | Edits the pellet settings of that thermostat alone. Holds the scope and the reset.   |
+| **Global settings**      | General menu                           | Edits the global defaults entry. Same fields, without the reset action.              |
+
+The overview is hidden when no thermostat uses `pellet_regulation`, and the thermostat cards appear only on a thermostat in the pellet regulation.
+
+### Scope of the values
+
+Each thermostat takes its settings either from the **global** entry or from a **dedicated** entry. The card always says which scope the displayed values come from.
+
+- **Personalise this thermostat** creates a dedicated entry by **copying the current effective values**. The regulation therefore does not change at all when you switch.
+- **Use the global values** removes the dedicated entry and the thermostat falls back to the global entry.
+
+The scope switch takes effect **immediately**, without waiting for a save: it creates or removes a configuration entry, which is a structural change. While the values come from the global entry, the fields of a thermostat card are read-only — that is the cost of never writing outside the entry that owns the values.
+
+### Editing and saving
+
+The card works on a draft:
+
+1. Change one or several fields — they are marked as unsaved.
+2. **Save** writes every change in one operation.
+3. **Discard** goes back to the values actually in use, without writing anything.
+
+If a value falls outside the allowed range, the integration refuses **the whole batch** and the error is shown next to the faulty field. No value is written in that case.
+
+### Resetting the regulation
+
+The card of a thermostat offers **Reset regulation**, which calls the existing `vtherm_pellet_stove.reset` service. The action is absent from the global card: the service targets a `climate` entity, and the global entry designates none.
+
+A refusal is explained in the card: the thermostat was not OFF, it is locked, it is not ready, or the state could not be saved.
+
+### The diagnostic sensor moved to another device
+
+This version attaches the diagnostic sensor to **the device of the VTherm thermostat** instead of a device of the plugin. That is what lets the dashboard find it through the standard SDK path.
+
+Accepted breaking change, worth knowing: **the displayed name of the sensor changes** (it now derives from the thermostat name). Its `entity_id` and `unique_id` are preserved, though, so your automations, your history and your existing cards keep working. If the thermostat device cannot be resolved, the sensor is created on a device of the plugin rather than omitted.
+
+### "I do not see any card"
+
+- Check that the dashboard is installed **and loaded**: the plugin contributes nothing if it starts before the dashboard. Reloading the integration after installing the dashboard is enough.
+- Force a browser reload (`Ctrl+Shift+R`): the module is imported by a versioned URL.
+- Check the log of the dashboard: a missing or failing module shows up there.
 
 ---
 
