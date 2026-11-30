@@ -54,12 +54,12 @@ For a dry contact, `min_on_duration_min` must cover ignition and useful heating;
 
 If the [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) is installed, the plugin declares four cards in it, without creating a hard dependency: the dashboard remains optional and its absence produces neither an error nor a warning.
 
-| Card | Location | Value |
-| --- | --- | --- |
-| Overview | Dashboard tab, full width | Every stove in the pellet regulation: phase, last reason, next deadline. |
-| Diagnostics | Overview of one thermostat | Phase, on-percent, level, elapsed time, boost and guard-rails, read-only. |
-| Thermostat settings | Menu of one thermostat | Edits the pellet settings of that thermostat alone, the scope and the reset. |
-| Global settings | General menu | Edits the global defaults entry, without the reset action. |
+| Card                | Location                   | Value                                                                        |
+| ------------------- | -------------------------- | ---------------------------------------------------------------------------- |
+| Overview            | Dashboard tab, full width  | Every stove in the pellet regulation: phase, last reason, next deadline.     |
+| Diagnostics         | Overview of one thermostat | Phase, on-percent, level, elapsed time, boost and guard-rails, read-only.    |
+| Thermostat settings | Menu of one thermostat     | Edits the pellet settings of that thermostat alone, the scope and the reset. |
+| Global settings     | General menu               | Edits the global defaults entry, without the reset action.                   |
 
 Concrete benefit: **no more multi-step Options form** to adjust a setting. The card reads the values actually in use, groups them the way the regulation works (hysteresis, guard-rails, power control), lets you change several fields and save them in one operation, and shows a validation refusal **next to the faulty field**. Moving a thermostat from the global entry to a dedicated one is a single button, and the effective values do not change in the process.
 

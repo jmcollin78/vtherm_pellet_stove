@@ -182,9 +182,9 @@ Create a VTherm in **`over_switch`** mode and set the following options:
 | VTherm option                    | Value                                                                                   |
 | -------------------------------- | --------------------------------------------------------------------------------------- |
 | **Thermostat type**              | `over_switch`                                                                           |
-| **Underlying entity**            | `climate.<your_stove>` or `switch.<dry_contact>`                                       |
+| **Underlying entity**            | `climate.<your_stove>` or `switch.<dry_contact>`                                        |
 | **Proportional function**        | `pellet_regulation`                                                                     |
-| **Custom commands**              | `vswitch_on/off` with `set_hvac_mode` only for a climate underlying                      |
+| **Custom commands**              | `vswitch_on/off` with `set_hvac_mode` only for a climate underlying                     |
 | **Cycle duration** (`cycle_min`) | 60 (minutes) — the cycle scheduler runs every hour                                      |
 | **Minimal activation delay**     | 1800 (seconds, i.e. 30 min) — must match `min_on_duration_min`                          |
 | **Minimal deactivation delay**   | 1500 (seconds, i.e. 25 min) — must match `min_off_duration_min + cooldown_duration_min` |
@@ -224,12 +224,12 @@ If the [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) is install
 
 ### The four cards
 
-| Card                     | Where it appears                       | What it does                                                                        |
-| ------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------- |
-| **Overview**             | Dashboard tab, full width              | A table: one stove per row, with its phase, its last reason and its next deadline.   |
-| **Diagnostics**          | Overview of one thermostat             | Phase, on-percent, current level, elapsed time, boost and guard-rails. Read-only.    |
-| **Thermostat settings**  | Menu of one thermostat                 | Edits the pellet settings of that thermostat alone. Holds the scope and the reset.   |
-| **Global settings**      | General menu                           | Edits the global defaults entry. Same fields, without the reset action.              |
+| Card                    | Where it appears           | What it does                                                                       |
+| ----------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| **Overview**            | Dashboard tab, full width  | A table: one stove per row, with its phase, its last reason and its next deadline. |
+| **Diagnostics**         | Overview of one thermostat | Phase, on-percent, current level, elapsed time, boost and guard-rails. Read-only.  |
+| **Thermostat settings** | Menu of one thermostat     | Edits the pellet settings of that thermostat alone. Holds the scope and the reset. |
+| **Global settings**     | General menu               | Edits the global defaults entry. Same fields, without the reset action.            |
 
 The overview is hidden when no thermostat uses `pellet_regulation`, and the thermostat cards appear only on a thermostat in the pellet regulation.
 
@@ -288,7 +288,7 @@ Accepted breaking change, worth knowing: **the displayed name of the sensor chan
 | Parameter               | Default   | Description                                                                                       |
 | ----------------------- | --------- | ------------------------------------------------------------------------------------------------- |
 | `min_on_duration_min`   | `30 min`  | Minimum time between an ON request and a regulation OFF; include ignition and useful heating.     |
-| `min_off_duration_min`  | `20 min`  | Minimum off time before re-ignition; together with cooldown, cover shutdown and rest.              |
+| `min_off_duration_min`  | `20 min`  | Minimum off time before re-ignition; together with cooldown, cover shutdown and rest.             |
 | `cooldown_duration_min` | `5 min`   | Additional delay after OFF, added to the minimum off duration.                                    |
 | `safety_room_temp`      | `26.0 °C` | Room temperature above which the stove is **immediately forced off** (overrides all guard-rails). |
 

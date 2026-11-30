@@ -29,11 +29,11 @@ TypeScript. Les deux fichiers sont couverts par des tests de non-régression.
 Toutes sont **réservées aux administrateurs** (`@require_admin`) : elles écrivent
 la configuration de tous les poêles de l'installation.
 
-| Constante `const.py` | Nom transmis | Effet |
-| --- | --- | --- |
-| `WS_GET_CONFIG` | `vtherm_pellet_stove/config/get` | Lit les valeurs effectives et leur provenance. |
-| `WS_SAVE_CONFIG` | `vtherm_pellet_stove/config/save` | Écrit un lot de valeurs. |
-| `WS_SET_SCOPE` | `vtherm_pellet_stove/config/scope` | Bascule entre entrée globale et entrée dédiée. |
+| Constante `const.py` | Nom transmis                       | Effet                                          |
+| -------------------- | ---------------------------------- | ---------------------------------------------- |
+| `WS_GET_CONFIG`      | `vtherm_pellet_stove/config/get`   | Lit les valeurs effectives et leur provenance. |
+| `WS_SAVE_CONFIG`     | `vtherm_pellet_stove/config/save`  | Écrit un lot de valeurs.                       |
+| `WS_SET_SCOPE`       | `vtherm_pellet_stove/config/scope` | Bascule entre entrée globale et entrée dédiée. |
 
 ### 2.1 `config/get`
 
@@ -187,14 +187,14 @@ Python**. Une seconde déclaration n'est admise que lorsqu'aucun mécanisme ne
 permet de la dériver, et elle est alors isolée dans une constante nommée, jamais
 répétée en littéral.
 
-| Identifiant | Déclaration | Contrepartie TypeScript | Justification |
-| --- | --- | --- | --- |
-| `WS_GET_CONFIG`, `WS_SAVE_CONFIG`, `WS_SET_SCOPE` | `const.py` | `ui/src/config-api.ts` | Le navigateur ne lit pas `const.py` : le nom traverse la frontière du langage et doit y être écrit. Les deux côtés sont couverts par des tests. |
-| `SCOPE_GLOBAL`, `SCOPE_DEDICATED` | `const.py` | type `Scope` de `config-api.ts` | Même raison : ce sont des valeurs de protocole. |
-| `ERR_*` | `const.py` | aucune : le module affiche le code reçu | Les codes sont traduits par la clé `error.<code>` ; un code inconnu retombe sur un texte générique. |
-| `DOMAIN` | `const.py` | `PLUGIN_ID` de `main.ts`, `RESET_DOMAIN` de `config-card.ts` | Le module ne peut pas importer de Python. |
-| `SERVICE_RESET` | `const.py` | `RESET_SERVICE` de `config-card.ts` | Idem. |
-| `THERMOSTAT_DOMAIN` | `const.py` | aucune | Le module n'appelle pas le domaine du thermostat : il lit des entités déjà découvertes. |
+| Identifiant                                       | Déclaration | Contrepartie TypeScript                                      | Justification                                                                                                                                   |
+| ------------------------------------------------- | ----------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WS_GET_CONFIG`, `WS_SAVE_CONFIG`, `WS_SET_SCOPE` | `const.py`  | `ui/src/config-api.ts`                                       | Le navigateur ne lit pas `const.py` : le nom traverse la frontière du langage et doit y être écrit. Les deux côtés sont couverts par des tests. |
+| `SCOPE_GLOBAL`, `SCOPE_DEDICATED`                 | `const.py`  | type `Scope` de `config-api.ts`                              | Même raison : ce sont des valeurs de protocole.                                                                                                 |
+| `ERR_*`                                           | `const.py`  | aucune : le module affiche le code reçu                      | Les codes sont traduits par la clé `error.<code>` ; un code inconnu retombe sur un texte générique.                                             |
+| `DOMAIN`                                          | `const.py`  | `PLUGIN_ID` de `main.ts`, `RESET_DOMAIN` de `config-card.ts` | Le module ne peut pas importer de Python.                                                                                                       |
+| `SERVICE_RESET`                                   | `const.py`  | `RESET_SERVICE` de `config-card.ts`                          | Idem.                                                                                                                                           |
+| `THERMOSTAT_DOMAIN`                               | `const.py`  | aucune                                                       | Le module n'appelle pas le domaine du thermostat : il lit des entités déjà découvertes.                                                         |
 
 En Python, aucun de ces identifiants n'est réécrit en littéral : `sensor.py`,
 `websocket_api.py` et `__init__.py` importent `THERMOSTAT_DOMAIN`, `DOMAIN` et

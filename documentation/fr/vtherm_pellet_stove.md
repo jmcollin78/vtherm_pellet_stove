@@ -224,12 +224,12 @@ Si le dashboard [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) e
 
 ### Les quatre cartes
 
-| Carte            | Où elle apparaît                   | Ce qu'elle fait                                                                       |
-| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------- |
-| **Synthèse**     | Onglet *Tableau de bord*, pleine largeur | Un tableau : un poêle par ligne, avec sa phase, son dernier motif et sa prochaine échéance. |
-| **Diagnostic**   | Vue d'ensemble d'un thermostat     | Phase, part de marche, niveau courant, durée écoulée, boost et garde-fous. Lecture seule. |
-| **Réglages du thermostat** | Menu d'un thermostat     | Modifie les réglages pellet du seul thermostat. Inclut la portée et la réinitialisation. |
-| **Réglages globaux** | Menu général                  | Modifie l'entrée de defaults globaux. Mêmes champs, sans réinitialisation.             |
+| Carte                      | Où elle apparaît                         | Ce qu'elle fait                                                                             |
+| -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Synthèse**               | Onglet *Tableau de bord*, pleine largeur | Un tableau : un poêle par ligne, avec sa phase, son dernier motif et sa prochaine échéance. |
+| **Diagnostic**             | Vue d'ensemble d'un thermostat           | Phase, part de marche, niveau courant, durée écoulée, boost et garde-fous. Lecture seule.   |
+| **Réglages du thermostat** | Menu d'un thermostat                     | Modifie les réglages pellet du seul thermostat. Inclut la portée et la réinitialisation.    |
+| **Réglages globaux**       | Menu général                             | Modifie l'entrée de defaults globaux. Mêmes champs, sans réinitialisation.                  |
 
 La synthèse n'apparaît pas si aucun thermostat n'utilise `pellet_regulation`, et les cartes d'un thermostat n'apparaissent que sur un thermostat en régulation pellet.
 
@@ -287,9 +287,9 @@ Rupture assumée, à connaître : **le nom affiché du capteur change** (il dér
 
 | Paramètre               | Défaut    | Description                                                                                                               |
 | ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `min_on_duration_min`   | `30 min`  | Durée minimale entre une demande ON et une extinction régulée; inclure l'allumage et la chauffe utile.                   |
-| `min_off_duration_min`  | `20 min`  | Durée minimale d'arrêt avant un rallumage; avec le refroidissement, couvrir l'extinction complète et le repos.           |
-| `cooldown_duration_min` | `5 min`   | Délai supplémentaire après OFF, ajouté au minimum d'arrêt.                                                               |
+| `min_on_duration_min`   | `30 min`  | Durée minimale entre une demande ON et une extinction régulée; inclure l'allumage et la chauffe utile.                    |
+| `min_off_duration_min`  | `20 min`  | Durée minimale d'arrêt avant un rallumage; avec le refroidissement, couvrir l'extinction complète et le repos.            |
+| `cooldown_duration_min` | `5 min`   | Délai supplémentaire après OFF, ajouté au minimum d'arrêt.                                                                |
 | `safety_room_temp`      | `26,0 °C` | Température ambiante au-delà de laquelle le poêle est **immédiatement forcé à l'arrêt** (outrepasse tous les garde-fous). |
 
 ### Pilotage du niveau de puissance (optionnel)

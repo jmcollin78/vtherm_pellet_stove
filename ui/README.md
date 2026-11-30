@@ -70,19 +70,19 @@ externalisée par erreur.
 
 ## Organisation
 
-| Fichier | Rôle |
-| --- | --- |
-| `src/main.ts` | Point d'entrée : définit les éléments, attend les composants Home Assistant, déclare les quatre contributions. |
-| `src/base.ts` | Classe de base LitElement : propriété `hass`, suivi de la langue. |
-| `src/entities.ts` | Découverte pure des thermostats en régulation pellet et lecture de leurs attributs. |
-| `src/keys.ts` | Ordre et regroupement des champs, clés de traduction, noms d'attributs. |
-| `src/format.ts` | Affichage sans invention de valeur : un manque est un tiret, jamais zéro. |
-| `src/config-api.ts` | Appel des trois commandes WebSocket et types de leurs réponses. |
-| `src/fields.ts` | Traduction du vocabulaire de champs de l'intégration vers les sélecteurs du SDK. |
-| `src/config-card.ts` | Carte de configuration : lecture, brouillon local, enregistrement, portée, réinitialisation. |
-| `src/overview-widget.ts` | Synthèse des poêles. |
-| `src/diagnostics-widget.ts` | Diagnostic d'un thermostat, en lecture seule. |
-| `src/translations.ts` | Catalogues anglais (base) et français (complet). |
+| Fichier                     | Rôle                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`               | Point d'entrée : définit les éléments, attend les composants Home Assistant, déclare les quatre contributions. |
+| `src/base.ts`               | Classe de base LitElement : propriété `hass`, suivi de la langue.                                              |
+| `src/entities.ts`           | Découverte pure des thermostats en régulation pellet et lecture de leurs attributs.                            |
+| `src/keys.ts`               | Ordre et regroupement des champs, clés de traduction, noms d'attributs.                                        |
+| `src/format.ts`             | Affichage sans invention de valeur : un manque est un tiret, jamais zéro.                                      |
+| `src/config-api.ts`         | Appel des trois commandes WebSocket et types de leurs réponses.                                                |
+| `src/fields.ts`             | Traduction du vocabulaire de champs de l'intégration vers les sélecteurs du SDK.                               |
+| `src/config-card.ts`        | Carte de configuration : lecture, brouillon local, enregistrement, portée, réinitialisation.                   |
+| `src/overview-widget.ts`    | Synthèse des poêles.                                                                                           |
+| `src/diagnostics-widget.ts` | Diagnostic d'un thermostat, en lecture seule.                                                                  |
+| `src/translations.ts`       | Catalogues anglais (base) et français (complet).                                                               |
 
 ## Tests
 
