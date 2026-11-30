@@ -52,12 +52,12 @@ Pour un contact sec, `min_on_duration_min` doit couvrir l'allumage et la chauffe
 
 Si le dashboard [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) est installé, le plugin y déclare quatre cartes sans créer de dépendance obligatoire : le dashboard reste facultatif et son absence ne produit ni erreur ni avertissement.
 
-| Carte                  | Emplacement                              | Apport                                                                               |
-| ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| Carte                  | Emplacement                             | Apport                                                                               |
+| ---------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
 | Synthèse               | Onglet *Tableau de bord*, deux colonnes | Tous les poêles en régulation pellet : phase, dernier motif, prochaine échéance.     |
-| Diagnostic             | Vue d'ensemble d'un thermostat           | Phase, part de marche, niveau, durée écoulée, boost et garde-fous, en lecture seule. |
-| Réglages du thermostat | Menu d'un thermostat                     | Édition des réglages pellet du seul thermostat, portée, réinitialisation.            |
-| Réglages globaux       | Menu général                             | Édition de l'entrée de defaults globaux, sans réinitialisation.                      |
+| Diagnostic             | Vue d'ensemble d'un thermostat          | Phase, part de marche, niveau, durée écoulée, boost et garde-fous, en lecture seule. |
+| Réglages du thermostat | Menu d'un thermostat                    | Édition des réglages pellet du seul thermostat, portée, réinitialisation.            |
+| Réglages globaux       | Menu général                            | Édition de l'entrée de defaults globaux, sans réinitialisation.                      |
 
 Plus-value concrète : **plus besoin du formulaire Options multi-étapes** pour ajuster un réglage. La carte lit les valeurs réellement utilisées, les regroupe selon la régulation (hystérésis, garde-fous, pilotage de puissance), permet de modifier plusieurs champs puis de les enregistrer en une seule opération, et affiche un refus de validation **au voisinage du champ fautif**. Le passage d'un thermostat de l'entrée globale à une entrée dédiée se fait d'un bouton, sans changer les valeurs effectives.
 

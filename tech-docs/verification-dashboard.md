@@ -36,15 +36,15 @@ Contrôles préalables, à faire une fois :
 Ouvrir la console du navigateur (F12) avant de naviguer : les erreurs de module
 y apparaissent, une carte absente ne laisse sinon aucune trace.
 
-| #   | Où                                    | Attendu                                                                                 | Observé |
-| --- | ------------------------------------- | --------------------------------------------------------------------------------------- | ------- |
-| 1   | Page Tableau de bord (vue d'ensemble) | Carte de synthèse sur deux colonnes, une ligne par poêle : nom, phase, motif, échéance | ☐       |
-| 2   | Vue d'ensemble du thermostat A        | Carte de diagnostic : phase, chauffe, part de marche, niveau, durées, boost, garde-fous | ☐       |
-| 3   | Menu du thermostat A → Configuration  | Carte de réglages **modifiable**, avec bascule de portée et action de réinitialisation  | ☐       |
-| 4   | Menu général → Configuration          | Carte de réglages de l'entrée globale, **sans** réinitialisation ni bascule de portée   | ☐       |
-| 5   | Vue d'ensemble du thermostat B        | **Aucune** carte pellet                                                                 | ☐       |
-| 6   | Console du navigateur                 | Aucune erreur, aucun message « custom element not defined »                             | ☐       |
-| 7   | Console : `customElements.get("vtherm-pellet-config")` | Renvoie une classe, pas `undefined` | ☐ |
+| #   | Où                                                     | Attendu                                                                                 | Observé |
+| --- | ------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------- |
+| 1   | Page Tableau de bord (vue d'ensemble)                  | Carte de synthèse sur deux colonnes, une ligne par poêle : nom, phase, motif, échéance  | ☐       |
+| 2   | Vue d'ensemble du thermostat A                         | Carte de diagnostic : phase, chauffe, part de marche, niveau, durées, boost, garde-fous | ☐       |
+| 3   | Menu du thermostat A → Configuration                   | Carte de réglages **modifiable**, avec bascule de portée et action de réinitialisation  | ☐       |
+| 4   | Menu général → Configuration                           | Carte de réglages de l'entrée globale, **sans** réinitialisation ni bascule de portée   | ☐       |
+| 5   | Vue d'ensemble du thermostat B                         | **Aucune** carte pellet                                                                 | ☐       |
+| 6   | Console du navigateur                                  | Aucune erreur, aucun message « custom element not defined »                             | ☐       |
+| 7   | Console : `customElements.get("vtherm-pellet-config")` | Renvoie une classe, pas `undefined`                                                     | ☐       |
 
 **Preuve du chemin SDK.** Dans la console du navigateur, sur la page du dashboard :
 
@@ -130,7 +130,7 @@ globale → refus avec le code `no_global_entry`, et la carte affiche le motif.
 
 | #   | Action                                                      | Attendu                                                                                     | Observé |
 | --- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------- |
-| 1   | Poêle **à l'arrêt**, activer « Réinitialiser » | Message de succès ; l'historique de régulation repart de zéro | ☐ |
+| 1   | Poêle **à l'arrêt**, activer « Réinitialiser »              | Message de succès ; l'historique de régulation repart de zéro                               | ☐       |
 | 2   | Consulter le capteur de diagnostic                          | Phase et durées écoulées remises à leur état initial                                        | ☐       |
 | 3   | Poêle **en chauffe** (`burning`), activer « Réinitialiser » | La régulation passe le poêle à l'arrêt puis réinitialise, ou refuse avec un motif explicite | ☐       |
 | 4   | Provoquer un refus (poêle non arrêtable)                    | Le **motif** s'affiche dans la carte, l'état reste inchangé                                 | ☐       |
