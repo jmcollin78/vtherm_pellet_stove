@@ -10,8 +10,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    BOOST_DEPENDENT_KEYS,
     FIELD_GROUPS,
     GROUPED_KEYS,
+    POWER_BOOST_KEY,
     POWER_CONTROL_KEY,
     POWER_DEPENDENT_KEYS,
     isFieldInactive,
@@ -78,5 +80,53 @@ describe("isFieldInactive", () => {
         expect(isFieldInactive("power_levels", { [POWER_CONTROL_KEY]: "off" })).toBe(
             false,
         );
+    });
+});
+
+describe("the fields that depend on the boost switch", () => {
+    it("keeps the boost switch itself out of the disabled set", () => {
+        expect(BOOST_DEPENDENT_KEYS).not.toContain(POWER_BOOST_KEY);
+    });
+
+    it("names only keys of the power group", () => {
+        for (const key of BOOST_DEPENDENT_KEYS) {
+            expect(GROUPED_KEYS).toContain(key);
+        }
+    });
+
+    it("disables the duration when the boost is off, and only the duration", () => {
+        const values = {
+            [POWER_CONTROL_KEY]: true,
+            [POWER_BOOST_KEY]: false,
+        };
+        expect(isFieldInactive("power_boost_duration_min", values)).toBe(true);
+        // The switch that turns the boost back on stays usable, and the other
+        // settings of the piloting keep their own rule.
+        expect(isFieldInactive(POWER_BOOST_KEY, values)).toBe(false);
+        expect(isFieldInactive("power_levels", values)).toBe(false);
+    });
+
+    it("leaves the duration usable when the boost is on", () => {
+        const values = {
+            [POWER_CONTROL_KEY]: true,
+            [POWER_BOOST_KEY]: true,
+        };
+        expect(isFieldInactive("power_boost_duration_min", values)).toBe(false);
+    });
+
+    it("keeps the duration greyed while the piloting is off, boost or not", () => {
+        const values = {
+            [POWER_CONTROL_KEY]: false,
+            [POWER_BOOST_KEY]: true,
+        };
+        expect(isFieldInactive("power_boost_duration_min", values)).toBe(true);
+    });
+
+    it("greys nothing when the boost value is absent", () => {
+        expect(
+            isFieldInactive("power_boost_duration_min", {
+                [POWER_CONTROL_KEY]: true,
+            }),
+        ).toBe(false);
     });
 });

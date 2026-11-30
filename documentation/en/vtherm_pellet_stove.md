@@ -255,9 +255,14 @@ If a value falls outside the allowed range, the integration refuses **the whole 
 
 ### Greyed fields
 
-A field whose value has no effect with the settings shown is **greyed**. Today this concerns the power level control: while **Enable power level control** is off, the five settings that depend on it — attribute, levels, default level, boost and boost duration — are greyed, because the regulation builds no level at all in that state. The switch itself always stays active, otherwise the control could never be turned back on.
+A field whose value has no effect with the settings shown is **greyed**. Today this concerns two settings:
 
-The greying follows the draft: toggling the switch greys or restores the fields **immediately**, without waiting for the save. And it only greys: **the value is kept** and is still written with the others, so a setting prepared in advance is not lost.
+- **Power level control**: while **Enable power level control** is off, the five settings that depend on it — attribute, levels, default level, boost and boost duration — are greyed, because the regulation builds no level at all in that state.
+- **Boost after a setpoint increase**: while **Enable boost after setpoint increase** is off, the **Boost duration** field is greyed, because the regulation builds no boost and therefore never reads that duration.
+
+The switches themselves always stay active, otherwise the setting they drive could never be turned back on.
+
+The greying follows the draft: toggling a switch greys or restores the fields **immediately**, without waiting for the save. And it only greys: **the value is kept** and is still written with the others, so a setting prepared in advance is not lost.
 
 ### Resetting the regulation
 

@@ -5,7 +5,7 @@
  * Four contributions, none of which replaces or removes a native one:
  *
  * - `global_widget`: the overview of every pellet thermostat, on the Overview
- *   page, full width and hidden when nothing uses the regulation;
+ *   page, two columns wide and hidden when nothing uses the regulation;
  * - `thermostat_widget`: the diagnosis of one thermostat, on its overview,
  *   shown only for a thermostat that uses the regulation;
  * - `thermostat_config`: the settings of one thermostat, with the scope switch

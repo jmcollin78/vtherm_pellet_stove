@@ -73,6 +73,9 @@ export const GROUPED_KEYS: readonly ConfigKey[] = FIELD_GROUPS.flatMap(
 /** The key of the switch that turns the piloting of the level on and off. */
 export const POWER_CONTROL_KEY: ConfigKey = "power_control_enabled";
 
+/** The key of the switch that turns the boost after a setpoint increase on and off. */
+export const POWER_BOOST_KEY: ConfigKey = "power_boost_enabled";
+
 /**
  * The fields that only mean something while :data:`POWER_CONTROL_KEY` is on.
  *
@@ -87,6 +90,17 @@ export const POWER_DEPENDENT_KEYS: readonly ConfigKey[] = [
     "power_levels",
     "power_default_level_index",
     "power_boost_enabled",
+    "power_boost_duration_min",
+];
+
+/**
+ * The fields that only mean something while :data:`POWER_BOOST_KEY` is on.
+ *
+ * The regulation builds its boost manager only when the boost is enabled, and
+ * that manager is the only reader of the duration: without the boost, the
+ * duration is not even read, so it is drawn disabled.
+ */
+export const BOOST_DEPENDENT_KEYS: readonly ConfigKey[] = [
     "power_boost_duration_min",
 ];
 
@@ -200,8 +214,12 @@ export function phaseKey(value: string | undefined): MessageKey {
  * the other ones: the card only says that it changes nothing right now, it does
  * not erase a setting the user may want to keep for later.
  *
+ * A field is inactive when a switch it depends on is off: the settings of the
+ * power level when the piloting is off, and the duration of the boost when the
+ * boost is off. The switches themselves are never in a dependent set.
+ *
  * The rule reads the values as the card shows them, a draft rather than the
- * saved ones, so that turning the switch off greys the dependent fields in the
+ * saved ones, so that turning a switch off greys the dependent fields in the
  * same gesture, without waiting for a save.
  *
  * @param key - The config key of the field.
@@ -212,10 +230,15 @@ export function isFieldInactive(
     key: ConfigKey,
     values: Readonly<Record<string, unknown>>,
 ): boolean {
+    // The boost is off: the duration it would run for is read by nobody. The
+    // integration turns the boost on unless it says otherwise, so an absent value
+    // must not grey the duration.
+    if (BOOST_DEPENDENT_KEYS.includes(key) && values[POWER_BOOST_KEY] === false) {
+        return true;
+    }
     if (!POWER_DEPENDENT_KEYS.includes(key)) {
         return false;
     }
-    // The integration turns the piloting on unless it says otherwise, so a value
-    // it did not send yet must not grey the fields.
+    // The same default holds for the piloting: only an explicit `false` greys.
     return values[POWER_CONTROL_KEY] === false;
 }

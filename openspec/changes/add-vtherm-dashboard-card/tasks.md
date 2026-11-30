@@ -145,3 +145,16 @@
 - [x] 12.4 Documenter le comportement en francais et en anglais, et ajouter
       l'exigence correspondante a la specification du dashboard.
 - [x] 12.5 Recompiler le bundle et reverifier l'absence d'import nu.
+
+## 13. Mise en page et dependances de champs
+
+- [x] 13.1 Ajouter aux deux widgets la marge interieure de la carte que le
+      dashboard dessine autour d'eux, pour que leur titre soit a la meme distance
+      du bord que celui d'un widget natif.
+- [x] 13.2 Donner a la carte de configuration la largeur et la marge d'une
+      section native, jusqu'a une largeur qui reste lisible.
+- [x] 13.3 Etendre la regle des champs sans effet : la duree du boost est grisee
+      tant que le boost est sur arret, en laissant l'interrupteur du boost actif.
+- [x] 13.4 Ajouter les tests de la regle et du rendu pour la duree du boost.
+- [x] 13.5 Mettre a jour la specification, la documentation FR/EN et le
+      `CHANGELOG.md`, puis recompiler le bundle et valider le change.

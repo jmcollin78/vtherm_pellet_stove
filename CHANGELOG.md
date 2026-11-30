@@ -15,7 +15,9 @@
   affichée au voisinage du champ fautif.
 - La carte grise les champs dont la valeur n'a aucun effet : tant que le pilotage
   du niveau de puissance est sur arrêt, ses cinq réglages dépendants sont
-  désactivés, immédiatement et sans rien effacer. L'interrupteur reste actif.
+  désactivés, immédiatement et sans rien effacer. De même, la durée du boost est
+  grisée tant que le boost après hausse de consigne est sur arrêt. Les
+  interrupteurs eux-mêmes restent actifs.
 - Le changement de portée (entrée globale ↔ entrée dédiée) prend effet
   immédiatement et **copie les valeurs effectives** : la régulation ne change pas
   au moment de la bascule.
@@ -33,6 +35,11 @@
 
 ### Changed
 
+- **Mise en page alignée sur le dashboard.** Les deux widgets ajoutent la marge
+  intérieure de la carte que le dashboard dessine autour d'eux : leur titre n'est
+  plus collé au bord supérieur. La carte de configuration prend la largeur d'une
+  section native, jusqu'à une largeur qui reste lisible (1240 px), et la marge
+  qui l'entoure.
 - **Dépendance `vtherm_api` relevée de `>=0.7.0` à `>=0.13.1`.** Cette version
   minimale est la première publiée qui expose le registre de plugins UI
   (`VThermAPI.register_ui_plugin` / `unregister_ui_plugin`), sans lequel

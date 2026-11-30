@@ -64,9 +64,21 @@ export class PelletConfigCard extends PelletElement {
     };
 
     static override styles = css`
+    /* The section sits where a native configuration section sits: the same
+       margin around it, and a card of the same width. The dashboard adds no
+       frame around a plugin's contribution, so this element draws the padding
+       that the native sections draw around theirs. */
     :host {
       display: block;
+      box-sizing: border-box;
+      padding: 16px;
       color: var(--primary-text-color);
+    }
+    /* The card uses the width of the page, up to a width that stays readable,
+       as the card of a native section does. */
+    ha-card {
+      display: block;
+      max-width: 1240px;
     }
     h2 {
       font-size: 1.125rem;

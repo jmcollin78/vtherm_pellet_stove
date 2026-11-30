@@ -255,9 +255,14 @@ Si une valeur sort de la plage autorisée, l'intégration refuse **tout le lot**
 
 ### Champs grisés
 
-Un champ dont la valeur n'a aucun effet avec les réglages affichés est **grisé**. Aujourd'hui cela concerne le pilotage du niveau de puissance : tant que **Activer le pilotage du niveau** est sur arrêt, les cinq réglages qui en dépendent — attribut, niveaux, niveau par défaut, boost et durée du boost — sont grisés, parce que la régulation ne construit alors aucun niveau. L'interrupteur lui-même reste toujours actif, sans quoi le pilotage ne pourrait plus être réactivé.
+Un champ dont la valeur n'a aucun effet avec les réglages affichés est **grisé**. Aujourd'hui cela concerne deux réglages :
 
-Le grisage suit le brouillon : basculer l'interrupteur grise ou dégrisé les champs **immédiatement**, sans attendre l'enregistrement. Et il ne fait que griser : **la valeur est conservée** et reste enregistrée avec les autres, si bien qu'un réglage préparé à l'avance n'est pas perdu.
+- Le **pilotage du niveau de puissance** : tant que **Activer le pilotage du niveau** est sur arrêt, les cinq réglages qui en dépendent — attribut, niveaux, niveau par défaut, boost et durée du boost — sont grisés, parce que la régulation ne construit alors aucun niveau.
+- Le **boost après hausse de consigne** : tant que **Activer le boost après hausse de consigne** est sur arrêt, le champ **Durée du boost** est grisé, parce que la régulation ne construit aucun boost et ne lit donc jamais cette durée.
+
+Les interrupteurs eux-mêmes restent toujours actifs, sans quoi le réglage qu'ils commandent ne pourrait plus être réactivé.
+
+Le grisage suit le brouillon : basculer un interrupteur grise ou dégrisé les champs **immédiatement**, sans attendre l'enregistrement. Et il ne fait que griser : **la valeur est conservée** et reste enregistrée avec les autres, si bien qu'un réglage préparé à l'avance n'est pas perdu.
 
 ### Réinitialiser la régulation
 

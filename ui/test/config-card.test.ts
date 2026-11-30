@@ -137,6 +137,26 @@ function textOf(card: PelletConfigCard): string {
     return card.shadowRoot?.textContent ?? "";
 }
 
+/**
+ * The styles the card applies to itself, wherever the test environment puts
+ * them: a style element in the shadow root, or an adopted stylesheet.
+ */
+function styleTextOf(element: HTMLElement): string {
+    const root = element.shadowRoot;
+    const inline = Array.from(root?.querySelectorAll("style") ?? [])
+        .map((style) => style.textContent ?? "")
+        .join("\n");
+    if (inline !== "") {
+        return inline;
+    }
+    const sheets =
+        (root as unknown as { adoptedStyleSheets?: readonly CSSStyleSheet[] })
+            .adoptedStyleSheets ?? [];
+    return sheets
+        .map((sheet) => Array.from(sheet.cssRules).map((rule) => rule.cssText).join("\n"))
+        .join("\n");
+}
+
 let server: Server;
 
 beforeEach(() => {
@@ -305,6 +325,18 @@ describe("the configuration card of a dedicated thermostat", () => {
         // own, like the native sections.
         expect(card.shadowRoot?.querySelector("ha-card")).not.toBeNull();
         expect(card.shadowRoot?.querySelector("ha-card .card-content")).not.toBeNull();
+    });
+
+    it("takes the margin and the readable width of a native section", async () => {
+        const hass = createFakeHass();
+        installServer(hass, server);
+        const card = await renderCard(hass, "");
+
+        const styles = styleTextOf(card);
+        // The native sections put the card at 16 px from the page, and stop it at a
+        // width that stays readable: this card must sit the same way.
+        expect(styles).toMatch(/padding:\s*16px/);
+        expect(styles).toMatch(/max-width:\s*1240px/);
     });
 
     it("offers the reset action, and never in the global card", async () => {
@@ -476,6 +508,28 @@ describe("the fields the power control switch greys out", () => {
         // is still there for when the piloting is turned back on.
         expect(stored["power_control_enabled"]).toBe(false);
         expect(stored["power_levels"]).toEqual(["1", "2"]);
+    });
+
+    it("greys the boost duration as soon as the boost is turned off", async () => {
+        const hass = createFakeHass();
+        installPowerServer(hass, {
+            power_control_enabled: true,
+            power_boost_enabled: true,
+        });
+        const card = await renderCard(hass, "entry-1");
+
+        // With the piloting and the boost on, the duration is editable.
+        expect(disabledOf(card, "Boost duration")).toBe(false);
+
+        selectorOf(card, "Enable boost after setpoint increase").change(false);
+        await card.updateComplete;
+
+        // No save was needed: the rule follows the draft the user is editing.
+        expect(disabledOf(card, "Boost duration")).toBe(true);
+        // The switch that turns the boost back on stays usable, and the fields of
+        // the piloting keep their own state.
+        expect(disabledOf(card, "Enable boost after setpoint increase")).toBe(false);
+        expect(disabledOf(card, "Power levels")).toBe(false);
     });
 });
 

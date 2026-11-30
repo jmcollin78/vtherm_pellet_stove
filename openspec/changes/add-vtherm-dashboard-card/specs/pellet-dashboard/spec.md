@@ -112,6 +112,12 @@ la grille, et non la largeur entiere.
   un dashboard qui n'en compte que deux : un tableau de quatre colonnes se lit
   mieux sur une demi-largeur qu'etire sur toute la page
 
+#### Scenario: Marge interieure du widget de synthese
+
+- **WHEN** le dashboard affiche le widget de synthese
+- **THEN** son titre est a la meme distance du bord de la carte que celui d'un
+  widget natif, la carte etant dessinee par le dashboard et non par le widget
+
 #### Scenario: Aucun poele en regulation pellet
 
 - **WHEN** aucun thermostat n'utilise la regulation pellet
@@ -140,6 +146,12 @@ inventer de valeur lorsqu'une donnee manque.
 
 - **WHEN** le thermostat affiche n'utilise pas la regulation pellet
 - **THEN** le widget n'est pas affiche
+
+#### Scenario: Marge interieure du widget de diagnostic
+
+- **WHEN** le dashboard affiche le widget de diagnostic
+- **THEN** son titre est a la meme distance du bord de la carte que celui d'un
+  widget natif, la carte etant dessinee par le dashboard et non par le widget
 
 ### Requirement: Configuration card edits the effective settings
 
@@ -180,6 +192,13 @@ L'ecriture SHALL etre differee jusqu'a l'action d'enregistrement.
 - **THEN** elle dessine son propre cadre, avec le meme contenu et la meme zone
   d'actions que les sections de configuration natives du dashboard
 
+#### Scenario: Largeur de la carte de configuration
+
+- **WHEN** la carte de configuration est affichee sur une page large
+- **THEN** elle prend la largeur de la page jusqu'a une largeur qui reste
+  lisible, comme la carte d'une section de configuration native, et elle est
+  entouree de la meme marge
+
 #### Scenario: Ordre des actions
 
 - **WHEN** la carte d'un thermostat dessine ses actions
@@ -190,9 +209,10 @@ L'ecriture SHALL etre differee jusqu'a l'action d'enregistrement.
 ### Requirement: Inactive fields are drawn disabled
 
 La carte SHALL dessiner comme desactives les champs dont la valeur n'a aucun
-effet avec les valeurs affichees. L'interrupteur du pilotage du niveau de
-puissance SHALL NOT etre desactive par cette regle, et un champ desactive SHALL
-conserver sa valeur, qui reste enregistree avec les autres.
+effet avec les valeurs affichees : ceux du pilotage du niveau quand il est
+arrete, et la duree du boost quand le boost est arrete. Un interrupteur SHALL NOT
+etre desactive par cette regle, et un champ desactive SHALL conserver sa valeur,
+qui reste enregistree avec les autres.
 
 #### Scenario: Pilotage du niveau de puissance desactive
 
@@ -205,15 +225,17 @@ conserver sa valeur, qui reste enregistree avec les autres.
 - **WHEN** l'interrupteur du pilotage du niveau est sur marche
 - **THEN** les champs de ce pilotage sont de nouveau modifiables
 
-#### Scenario: Effet immediat sur le brouillon
+#### Scenario: Boost apres hausse de consigne desactive
 
-- **WHEN** l'utilisateur bascule l'interrupteur du pilotage du niveau
-- **THEN** les champs dependants changent d'etat sans attendre l'enregistrement
+- **WHEN** l'interrupteur du boost apres hausse de consigne est sur arret
+- **THEN** le champ de la duree du boost est desactive, la regulation ne
+  construisant aucun boost et ne lisant donc pas cette duree
 
-#### Scenario: Les autres groupes restent modifiables
+#### Scenario: Boost apres hausse de consigne reactive
 
-- **WHEN** l'interrupteur du pilotage du niveau est sur arret
-- **THEN** les champs des autres groupes restent modifiables
+- **WHEN** l'interrupteur du boost est sur marche et que le pilotage du niveau
+  l'est aussi
+- **THEN** le champ de la duree du boost est modifiable
 
 ### Requirement: Card reports the scope of the effective values
 

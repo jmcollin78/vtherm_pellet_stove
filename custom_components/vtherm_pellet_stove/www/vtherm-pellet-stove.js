@@ -39,12 +39,12 @@ function Te(n, e, t, o) {
 function ne(n, e, t, o, s) {
   S(n[e]) || o.push({ path: `${t}.${e}`, message: `'${e}' is required: ${s}` });
 }
-const B = ["general_config", "thermostat_config"];
+const V = ["general_config", "thermostat_config"];
 function xt(n, e, t, o) {
-  B.includes(n) ? e !== "component" && e !== "dashboard" && o.push({ path: t, message: `'save_actions' must be "component" or "dashboard", got ${v(e)}` }) : o.push({ path: t, message: `'save_actions' is only accepted by the contributions of ${B.join(" and ")}` });
+  V.includes(n) ? e !== "component" && e !== "dashboard" && o.push({ path: t, message: `'save_actions' must be "component" or "dashboard", got ${v(e)}` }) : o.push({ path: t, message: `'save_actions' is only accepted by the contributions of ${V.join(" and ")}` });
 }
 function Oe(n, e, t, o, s) {
-  B.includes(n) ? s !== void 0 && o.push({ path: `${t}.${e}`, message: s }) : o.push({ path: `${t}.${e}`, message: `'${e}' is only accepted by the contributions of ${B.join(" and ")}` });
+  V.includes(n) ? s !== void 0 && o.push({ path: `${t}.${e}`, message: s }) : o.push({ path: `${t}.${e}`, message: `'${e}' is only accepted by the contributions of ${V.join(" and ")}` });
 }
 const Ne = ["global_widget", "thermostat_widget"], ke = ["columns", "rows"];
 function Tt(n, e, t, o) {
@@ -141,7 +141,7 @@ function Lt(n, e, t) {
   const o = new Intl.PluralRules(e).select(t);
   return n[o] ?? n.other;
 }
-function Ht(n, e = {}) {
+function Dt(n, e = {}) {
   const t = /* @__PURE__ */ new Map([["en", n]]), o = /* @__PURE__ */ new Map();
   for (const [d, c] of Object.entries(e))
     Mt(c) ? o.set(ie(d), c) : t.set(ie(d), c);
@@ -197,7 +197,7 @@ function Ht(n, e = {}) {
 const Ce = {
   features: "core:features"
 }, Xe = "versatile_thermostat", Re = Object.freeze({ deviceId: void 0, entities: Object.freeze([]), climate: void 0, byKey: Object.freeze({}) });
-function Dt(n, e) {
+function Ht(n, e) {
   const t = n.devices, o = n.entities;
   if (t === void 0 || o === void 0 || typeof e != "string" || e === "")
     return Re;
@@ -281,7 +281,7 @@ function oe(n = customElements) {
   return { loaded: t["ha-selector"], defined: t, spinner: Me.find((o) => t[o]) };
 }
 const Gt = (n) => et().every((e) => n.defined[e]) && n.spinner !== void 0, Le = (n) => new Promise((e) => setTimeout(e, n));
-async function Vt(n) {
+async function Kt(n) {
   try {
     const e = document.createElement("partial-panel-resolver");
     if (typeof e.getRoutes != "function")
@@ -290,17 +290,17 @@ async function Vt(n) {
   } catch {
   }
 }
-async function Kt(n, e) {
+async function Bt(n, e) {
   const t = oe(n);
   if (Gt(t) || !qt.some((i) => n.get(i) !== void 0))
     return t;
   const o = et().filter((i) => !t.defined[i]), s = Promise.all(o.map((i) => n.whenDefined(i)));
-  return await Promise.race([s, Le(e)]), oe(n).loaded || (await Vt(n), await Promise.race([n.whenDefined("ha-selector"), Le(e / 2)])), oe(n);
+  return await Promise.race([s, Le(e)]), oe(n).loaded || (await Kt(n), await Promise.race([n.whenDefined("ha-selector"), Le(e / 2)])), oe(n);
 }
-function Bt(n = {}) {
-  return Ie ??= Kt(n.registry ?? customElements, n.timeout ?? 1e4), Ie;
+function Vt(n = {}) {
+  return Ie ??= Bt(n.registry ?? customElements, n.timeout ?? 1e4), Ie;
 }
-const K = globalThis, pe = K.ShadowRoot && (K.ShadyCSS === void 0 || K.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, fe = /* @__PURE__ */ Symbol(), He = /* @__PURE__ */ new WeakMap();
+const B = globalThis, pe = B.ShadowRoot && (B.ShadyCSS === void 0 || B.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, fe = /* @__PURE__ */ Symbol(), De = /* @__PURE__ */ new WeakMap();
 let tt = class {
   constructor(e, t, o) {
     if (this._$cssResult$ = !0, o !== fe) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
@@ -311,7 +311,7 @@ let tt = class {
     const t = this.t;
     if (pe && e === void 0) {
       const o = t !== void 0 && t.length === 1;
-      o && (e = He.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), o && He.set(t, e));
+      o && (e = De.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), o && De.set(t, e));
     }
     return e;
   }
@@ -329,15 +329,15 @@ const Wt = (n) => new tt(typeof n == "string" ? n : n + "", void 0, fe), _e = (n
 }, Yt = (n, e) => {
   if (pe) n.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
   else for (const t of e) {
-    const o = document.createElement("style"), s = K.litNonce;
+    const o = document.createElement("style"), s = B.litNonce;
     s !== void 0 && o.setAttribute("nonce", s), o.textContent = t.cssText, n.appendChild(o);
   }
-}, De = pe ? (n) => n : (n) => n instanceof CSSStyleSheet ? ((e) => {
+}, He = pe ? (n) => n : (n) => n instanceof CSSStyleSheet ? ((e) => {
   let t = "";
   for (const o of e.cssRules) t += o.cssText;
   return Wt(t);
 })(n) : n;
-const { is: Zt, defineProperty: Jt, getOwnPropertyDescriptor: Xt, getOwnPropertyNames: Qt, getOwnPropertySymbols: en, getPrototypeOf: tn } = Object, J = globalThis, je = J.trustedTypes, nn = je ? je.emptyScript : "", on = J.reactiveElementPolyfillSupport, D = (n, e) => n, re = { toAttribute(n, e) {
+const { is: Zt, defineProperty: Jt, getOwnPropertyDescriptor: Xt, getOwnPropertyNames: Qt, getOwnPropertySymbols: en, getPrototypeOf: tn } = Object, J = globalThis, je = J.trustedTypes, nn = je ? je.emptyScript : "", on = J.reactiveElementPolyfillSupport, H = (n, e) => n, re = { toAttribute(n, e) {
   switch (e) {
     case Boolean:
       n = n ? nn : null;
@@ -395,13 +395,13 @@ let P = class extends HTMLElement {
     return this.elementProperties.get(e) ?? Fe;
   }
   static _$Ei() {
-    if (this.hasOwnProperty(D("elementProperties"))) return;
+    if (this.hasOwnProperty(H("elementProperties"))) return;
     const e = tn(this);
     e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
   }
   static finalize() {
-    if (this.hasOwnProperty(D("finalized"))) return;
-    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(D("properties"))) {
+    if (this.hasOwnProperty(H("finalized"))) return;
+    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(H("properties"))) {
       const t = this.properties, o = [...Qt(t), ...en(t)];
       for (const s of o) this.createProperty(s, t[s]);
     }
@@ -421,8 +421,8 @@ let P = class extends HTMLElement {
     const t = [];
     if (Array.isArray(e)) {
       const o = new Set(e.flat(1 / 0).reverse());
-      for (const s of o) t.unshift(De(s));
-    } else e !== void 0 && t.push(De(e));
+      for (const s of o) t.unshift(He(s));
+    } else e !== void 0 && t.push(He(e));
     return t;
   }
   static _$Eu(e, t) {
@@ -548,10 +548,10 @@ let P = class extends HTMLElement {
   firstUpdated(e) {
   }
 };
-P.elementStyles = [], P.shadowRootOptions = { mode: "open" }, P[D("elementProperties")] = /* @__PURE__ */ new Map(), P[D("finalized")] = /* @__PURE__ */ new Map(), on?.({ ReactiveElement: P }), (J.reactiveElementVersions ??= []).push("2.1.2");
+P.elementStyles = [], P.shadowRootOptions = { mode: "open" }, P[H("elementProperties")] = /* @__PURE__ */ new Map(), P[H("finalized")] = /* @__PURE__ */ new Map(), on?.({ ReactiveElement: P }), (J.reactiveElementVersions ??= []).push("2.1.2");
 const me = globalThis, ze = (n) => n, W = me.trustedTypes, qe = W ? W.createPolicy("lit-html", { createHTML: (n) => n }) : void 0, ot = "$lit$", w = `lit$${Math.random().toFixed(9).slice(2)}$`, st = "?" + w, sn = `<${st}>`, N = document, F = () => N.createComment(""), z = (n) => n === null || typeof n != "object" && typeof n != "function", ge = Array.isArray, rn = (n) => ge(n) || typeof n?.[Symbol.iterator] == "function", se = `[ 	
-\f\r]`, I = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Ge = /-->/g, Ve = />/g, x = RegExp(`>|${se}(?:([^\\s"'>=/]+)(${se}*=${se}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g"), Ke = /'/g, Be = /"/g, it = /^(?:script|style|textarea|title)$/i, an = (n) => (e, ...t) => ({ _$litType$: n, strings: e, values: t }), p = an(1), C = /* @__PURE__ */ Symbol.for("lit-noChange"), f = /* @__PURE__ */ Symbol.for("lit-nothing"), We = /* @__PURE__ */ new WeakMap(), O = N.createTreeWalker(N, 129);
+\f\r]`, I = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Ge = /-->/g, Ke = />/g, x = RegExp(`>|${se}(?:([^\\s"'>=/]+)(${se}*=${se}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g"), Be = /'/g, Ve = /"/g, it = /^(?:script|style|textarea|title)$/i, an = (n) => (e, ...t) => ({ _$litType$: n, strings: e, values: t }), p = an(1), C = /* @__PURE__ */ Symbol.for("lit-noChange"), f = /* @__PURE__ */ Symbol.for("lit-nothing"), We = /* @__PURE__ */ new WeakMap(), O = N.createTreeWalker(N, 129);
 function rt(n, e) {
   if (!ge(n) || !n.hasOwnProperty("raw")) throw Error("invalid template strings array");
   return qe !== void 0 ? qe.createHTML(e) : e;
@@ -562,7 +562,7 @@ const ln = (n, e) => {
   for (let l = 0; l < t; l++) {
     const a = n[l];
     let d, c, h = -1, _ = 0;
-    for (; _ < a.length && (r.lastIndex = _, c = r.exec(a), c !== null); ) _ = r.lastIndex, r === I ? c[1] === "!--" ? r = Ge : c[1] !== void 0 ? r = Ve : c[2] !== void 0 ? (it.test(c[2]) && (s = RegExp("</" + c[2], "g")), r = x) : c[3] !== void 0 && (r = x) : r === x ? c[0] === ">" ? (r = s ?? I, h = -1) : c[1] === void 0 ? h = -2 : (h = r.lastIndex - c[2].length, d = c[1], r = c[3] === void 0 ? x : c[3] === '"' ? Be : Ke) : r === Be || r === Ke ? r = x : r === Ge || r === Ve ? r = I : (r = x, s = void 0);
+    for (; _ < a.length && (r.lastIndex = _, c = r.exec(a), c !== null); ) _ = r.lastIndex, r === I ? c[1] === "!--" ? r = Ge : c[1] !== void 0 ? r = Ke : c[2] !== void 0 ? (it.test(c[2]) && (s = RegExp("</" + c[2], "g")), r = x) : c[3] !== void 0 && (r = x) : r === x ? c[0] === ">" ? (r = s ?? I, h = -1) : c[1] === void 0 ? h = -2 : (h = r.lastIndex - c[2].length, d = c[1], r = c[3] === void 0 ? x : c[3] === '"' ? Ve : Be) : r === Ve || r === Be ? r = x : r === Ge || r === Ke ? r = I : (r = x, s = void 0);
     const m = r === x && n[l + 1].startsWith("/>") ? " " : "";
     i += r === I ? a + sn : h >= 0 ? (o.push(d), a.slice(0, h) + ot + a.slice(h) + w + m) : a + w + (h === -2 ? l : m);
   }
@@ -1030,7 +1030,7 @@ const at = {
   "error.invalid_reset_target": "Le thermostat sélectionné n'utilise pas la régulation pellet.",
   "error.reset_target_unavailable": "Le thermostat sélectionné est indisponible. Aucune réinitialisation effectuée.",
   "error.unknown": "L'action a été refusée."
-}, U = Ht(at, { fr: gn }), u = U.t;
+}, U = Dt(at, { fr: gn }), u = U.t;
 function Q(n) {
   return n in at;
 }
@@ -1090,7 +1090,7 @@ async function An(n, e, t) {
     scope: t
   });
 }
-function V(n) {
+function K(n) {
   if (typeof n != "object" || n === null)
     return;
   const e = n, t = e.code;
@@ -1135,14 +1135,16 @@ const En = "group.more", ct = [
   }
 ], Sn = ct.flatMap(
   (n) => n.keys
-), xn = "power_control_enabled", Tn = [
+), xn = "power_control_enabled", Tn = "power_boost_enabled", On = [
   "power_control_attribute",
   "power_levels",
   "power_default_level_index",
   "power_boost_enabled",
   "power_boost_duration_min"
+], Nn = [
+  "power_boost_duration_min"
 ];
-function On(n) {
+function kn(n) {
   const e = new Set(n), t = [];
   for (const s of ct) {
     const i = s.keys.filter((r) => e.has(r));
@@ -1151,34 +1153,34 @@ function On(n) {
   const o = n.filter((s) => !Sn.includes(s));
   return o.length > 0 && t.push({ title: En, keys: o }), t;
 }
-function Nn(n) {
+function Pn(n) {
   return `field.${n}`;
 }
-function kn(n) {
+function Cn(n) {
   const e = `field.${n}.helper`;
   return Q(e) ? e : void 0;
 }
-function Pn(n, e) {
-  const t = Nn(n);
+function Rn(n, e) {
+  const t = Pn(n);
   return Q(t) ? e(t) : n;
 }
 function dt(n) {
   return n === "number" || n === "integer";
 }
-const Cn = "pellet_debug", ut = "phase", Rn = "is_heating", Un = "on_percent", Mn = "current_level", In = "elapsed_on_min", Ln = "elapsed_off_min", ht = "next_action_allowed_at", pt = "last_reason", Hn = "boost_active", Dn = "boost_until", jn = "hysteresis_on", Fn = "hysteresis_off", zn = "min_on_duration_min", qn = "min_off_duration_min", Gn = "cooldown_duration_min", Vn = "safety_room_temp", Kn = ["off", "igniting", "burning", "cooldown"];
-function Bn(n) {
-  return n !== void 0 && Kn.includes(n);
+const Un = "pellet_debug", ut = "phase", Mn = "is_heating", In = "on_percent", Ln = "current_level", Dn = "elapsed_on_min", Hn = "elapsed_off_min", ht = "next_action_allowed_at", pt = "last_reason", jn = "boost_active", Fn = "boost_until", zn = "hysteresis_on", qn = "hysteresis_off", Gn = "min_on_duration_min", Kn = "min_off_duration_min", Bn = "cooldown_duration_min", Vn = "safety_room_temp", Wn = ["off", "igniting", "burning", "cooldown"];
+function Yn(n) {
+  return n !== void 0 && Wn.includes(n);
 }
 function ft(n) {
-  return Bn(n) ? `phase.${n}` : "phase.unknown";
+  return Yn(n) ? `phase.${n}` : "phase.unknown";
 }
-function Wn(n, e) {
-  return Tn.includes(n) ? e[xn] === !1 : !1;
+function Zn(n, e) {
+  return Nn.includes(n) && e[Tn] === !1 ? !0 : On.includes(n) ? e[xn] === !1 : !1;
 }
-const Yn = "pellet_regulation";
+const Jn = "pellet_regulation";
 function ye(n, e) {
   try {
-    return Dt(n, e);
+    return Ht(n, e);
   } catch {
     return { deviceId: void 0, entities: [], climate: void 0, byKey: {} };
   }
@@ -1187,9 +1189,9 @@ function be(n, e) {
   return ye(n, e).climate;
 }
 function _t(n, e) {
-  return ye(n, e).byKey[Cn];
+  return ye(n, e).byKey[Un];
 }
-function Zn(n, e) {
+function Xn(n, e) {
   const t = be(n, e);
   if (t === void 0)
     return;
@@ -1200,7 +1202,7 @@ function Zn(n, e) {
   return typeof i == "string" ? i : void 0;
 }
 function ae(n, e) {
-  return e === "" ? !1 : _t(n, e) !== void 0 ? !0 : Zn(n, e) === Yn;
+  return e === "" ? !1 : _t(n, e) !== void 0 ? !0 : Xn(n, e) === Jn;
 }
 function mt(n) {
   const e = n.devices;
@@ -1232,7 +1234,7 @@ function gt(n, e) {
   if (t !== void 0)
     return n.states[t]?.attributes;
 }
-function Jn(n) {
+function Qn(n) {
   if (n === void 0)
     return !1;
   const e = n.trim();
@@ -1242,7 +1244,7 @@ function b(n, e) {
   const t = n?.[e];
   if (typeof t == "number" && Number.isFinite(t))
     return t;
-  if (typeof t == "string" && Jn(t))
+  if (typeof t == "string" && Qn(t))
     return Number(t);
 }
 function Ye(n, e) {
@@ -1254,7 +1256,7 @@ function A(n, e) {
   if (typeof t == "string" && t !== "")
     return t;
 }
-function Xn(n, e) {
+function eo(n, e) {
   if (dt(n.kind))
     return {
       type: n.kind === "integer" ? "integer" : "number",
@@ -1270,20 +1272,20 @@ function Xn(n, e) {
     case "text_list":
       return { type: "text_list", key: n.key };
     case "select":
-      return { type: "select", key: n.key, options: Qn(n, e) };
+      return { type: "select", key: n.key, options: to(n, e) };
     case "text":
       return { type: "text", key: n.key };
     default:
       return { type: "text", key: n.key };
   }
 }
-function Qn(n, e) {
+function to(n, e) {
   return (n.options ?? []).map((t) => ({ value: t, label: e(t) }));
 }
-function eo(n, e) {
-  return Ft(Xn(n, e));
+function no(n, e) {
+  return Ft(eo(n, e));
 }
-const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
+const Ze = "vtherm_pellet_stove", oo = "reset", Y = class Y extends k {
   constructor() {
     super(), this._draft = {}, this._errors = {}, this._busy = !1, this.thermostatId = "", this._payload = void 0, this._notice = void 0, this._loadError = void 0;
   }
@@ -1309,7 +1311,7 @@ const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
   get _changes() {
     const e = {};
     for (const [t, o] of Object.entries(this._draft))
-      no(o, this._values[t]) || (e[t] = o);
+      so(o, this._values[t]) || (e[t] = o);
     return e;
   }
   /** Whether the draft holds unsaved changes. */
@@ -1364,7 +1366,7 @@ const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
   _renderFields(e) {
     const t = new Map(
       e.fields.map((i) => [i.key, i])
-    ), o = e.fields.map((i) => i.key), s = On(o);
+    ), o = e.fields.map((i) => i.key), s = kn(o);
     return p`
       ${s.map(
       (i) => p`
@@ -1382,17 +1384,17 @@ const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
     const t = this.hass;
     if (t === void 0)
       return p``;
-    const o = this._draft[e.key], s = kn(e.key), i = this._errors[e.key], r = Wn(e.key, this._draft);
+    const o = this._draft[e.key], s = Cn(e.key), i = this._errors[e.key], r = Zn(e.key, this._draft);
     return p`
       <div class="field">
         <ha-selector
           .hass=${t}
-          .selector=${eo(
+          .selector=${no(
       e,
       (l) => lt(`option.${l}`) ?? l
     )}
           .value=${o}
-          .label=${Pn(e.key, u)}
+          .label=${Rn(e.key, u)}
           .helper=${s === void 0 ? "" : u(s)}
           .disabled=${this._readOnly || this._busy || r}
           @value-changed=${(l) => this._onFieldChanged(e, l)}
@@ -1406,7 +1408,7 @@ const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
   /** Record a change in the draft. Nothing is written before the save action. */
   _onFieldChanged(e, t) {
     t.stopPropagation();
-    const o = oo(e, t.detail.value);
+    const o = io(e, t.detail.value);
     if (this._draft = { ...this._draft, [e.key]: o }, this._errors[e.key] !== void 0) {
       const s = { ...this._errors };
       delete s[e.key], this._errors = s;
@@ -1467,7 +1469,7 @@ const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
         this._apply(t);
       } catch (t) {
         this._loadError = L(
-          `error.${V(t) ?? ""}`,
+          `error.${K(t) ?? ""}`,
           "error.unknown"
         ), this.requestUpdate();
       }
@@ -1495,7 +1497,7 @@ const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
       } catch (o) {
         this._notice = {
           kind: "error",
-          text: L(`error.${V(o) ?? ""}`, "error.unknown")
+          text: L(`error.${K(o) ?? ""}`, "error.unknown")
         };
       } finally {
         this._busy = !1, this.requestUpdate();
@@ -1519,7 +1521,7 @@ const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
     } catch (s) {
       this._notice = {
         kind: "error",
-        text: L(`error.${V(s) ?? ""}`, "error.unknown")
+        text: L(`error.${K(s) ?? ""}`, "error.unknown")
       };
     } finally {
       this._busy = !1, this.requestUpdate();
@@ -1537,11 +1539,11 @@ const Ze = "vtherm_pellet_stove", to = "reset", Y = class Y extends k {
     }
     this._busy = !0, this._notice = void 0, this.requestUpdate();
     try {
-      await e.callService(Ze, to, { entity_id: t }), this._notice = { kind: "success", text: u("config.reset.success") }, await this._load();
+      await e.callService(Ze, oo, { entity_id: t }), this._notice = { kind: "success", text: u("config.reset.success") }, await this._load();
     } catch (o) {
       this._notice = {
         kind: "error",
-        text: L(`error.${V(o) ?? ""}`, "error.unknown")
+        text: L(`error.${K(o) ?? ""}`, "error.unknown")
       };
     } finally {
       this._busy = !1, this.requestUpdate();
@@ -1552,9 +1554,21 @@ Y.properties = {
   ...k.properties,
   thermostatId: { attribute: !1, type: String }
 }, Y.styles = _e`
+    /* The section sits where a native configuration section sits: the same
+       margin around it, and a card of the same width. The dashboard adds no
+       frame around a plugin's contribution, so this element draws the padding
+       that the native sections draw around theirs. */
     :host {
       display: block;
+      box-sizing: border-box;
+      padding: 16px;
       color: var(--primary-text-color);
+    }
+    /* The card uses the width of the page, up to a width that stays readable,
+       as the card of a native section does. */
+    ha-card {
+      display: block;
+      max-width: 1240px;
     }
     h2 {
       font-size: 1.125rem;
@@ -1637,10 +1651,10 @@ Y.properties = {
     }
   `;
 let ce = Y;
-function no(n, e) {
+function so(n, e) {
   return Array.isArray(n) && Array.isArray(e) ? n.length === e.length && n.every((t, o) => t === e[o]) : n === e;
 }
-function oo(n, e) {
+function io(n, e) {
   if (dt(n.kind)) {
     if (typeof e == "number")
       return n.kind === "integer" ? Math.round(e) : e;
@@ -1659,7 +1673,7 @@ function oo(n, e) {
 function g() {
   return U.t("overview.none");
 }
-function so(n, e, t = 2) {
+function ro(n, e, t = 2) {
   if (n === void 0 || !Number.isFinite(n))
     return g();
   try {
@@ -1671,7 +1685,7 @@ function so(n, e, t = 2) {
   }
 }
 function T(n, e, t, o = 2) {
-  const s = so(n, t, o);
+  const s = ro(n, t, o);
   return s === g() ? s : `${s} ${e}`;
 }
 function de(n, e) {
@@ -1712,7 +1726,7 @@ const Z = class Z extends k {
   }
   /** What the regulation decided: its phase, its reason and its timing. */
   _renderState(e, t) {
-    const o = A(t, ut), s = A(t, pt), i = A(t, ht), r = Ye(t, Rn), l = b(t, Un), a = A(t, Mn), d = b(t, In) ?? b(t, Ln), c = Ye(t, Hn), h = A(t, Dn);
+    const o = A(t, ut), s = A(t, pt), i = A(t, ht), r = Ye(t, Mn), l = b(t, In), a = A(t, Ln), d = b(t, Dn) ?? b(t, Hn), c = Ye(t, jn), h = A(t, Fn);
     return p`
       <dl>
         ${this._entry(u("diagnostics.phase"), u(ft(o)))}
@@ -1737,7 +1751,7 @@ const Z = class Z extends k {
   }
   /** The guard-rails the regulation applied, read from what it published. */
   _renderGuardrails(e, t) {
-    const o = b(t, jn), s = b(t, Fn), i = b(t, zn), r = b(t, qn), l = b(t, Gn), a = b(t, Vn);
+    const o = b(t, zn), s = b(t, qn), i = b(t, Gn), r = b(t, Kn), l = b(t, Bn), a = b(t, Vn);
     return p`
       <h3>${u("diagnostics.guardrails")}</h3>
       <dl>
@@ -1779,8 +1793,13 @@ Z.properties = {
   ...k.properties,
   thermostatId: { attribute: !1, type: String }
 }, Z.styles = _e`
+    /* The dashboard draws the card around a widget: this element only adds the
+       padding of that card, so that the title of the widget sits at the same
+       distance from the border as the title of a native one. */
     :host {
       display: block;
+      box-sizing: border-box;
+      padding: 16px;
       color: var(--primary-text-color);
     }
     h2 {
@@ -1835,7 +1854,7 @@ const Ae = class Ae extends k {
             </tr>
           </thead>
           <tbody>
-            ${t.map((o) => io(e, o))}
+            ${t.map((o) => ao(e, o))}
           </tbody>
         </table>
       </div>
@@ -1843,8 +1862,13 @@ const Ae = class Ae extends k {
   }
 };
 Ae.styles = _e`
+    /* The dashboard draws the card around a widget: this element only adds the
+       padding of that card, so that the title of the widget sits at the same
+       distance from the border as the title of a native one. */
     :host {
       display: block;
+      box-sizing: border-box;
+      padding: 16px;
       color: var(--primary-text-color);
     }
     h2 {
@@ -1880,7 +1904,7 @@ Ae.styles = _e`
     }
   `;
 let he = Ae;
-function io(n, e) {
+function ao(n, e) {
   const t = gt(n, e), o = A(t, ut), s = A(t, pt), i = A(t, ht);
   return p`
     <tr>
@@ -1895,21 +1919,21 @@ function io(n, e) {
     </tr>
   `;
 }
-const H = "vtherm_pellet_stove";
+const D = "vtherm_pellet_stove";
 function $e(n, e) {
   customElements.get(n) === void 0 && customElements.define(n, e);
 }
 $e("vtherm-pellet-config", ce);
 $e("vtherm-pellet-overview", he);
 $e("vtherm-pellet-diagnostics", ue);
-Bt();
+Vt();
 Ut({
-  id: H,
+  id: D,
   translations: U,
   contributions: {
     global_widget: [
       {
-        id: `${H}.widget.overview`,
+        id: `${D}.widget.overview`,
         component: "vtherm-pellet-overview",
         // Two columns read as "the whole row" on a dashboard of two columns,
         // while a one-column layout keeps the table usable instead of
@@ -1924,7 +1948,7 @@ Ut({
     ],
     thermostat_widget: [
       {
-        id: `${H}.widget.diagnostics`,
+        id: `${D}.widget.diagnostics`,
         component: "vtherm-pellet-diagnostics",
         size: { columns: 1, rows: 2 },
         placement: { last: !0 },
@@ -1933,7 +1957,7 @@ Ut({
     ],
     thermostat_config: [
       {
-        id: `${H}.tab.settings`,
+        id: `${D}.tab.settings`,
         title: "contribution.card.title",
         icon: "mdi:stove",
         component: "vtherm-pellet-config",
@@ -1947,7 +1971,7 @@ Ut({
     ],
     general_config: [
       {
-        id: `${H}.tab.global`,
+        id: `${D}.tab.global`,
         title: "contribution.card.title",
         icon: "mdi:stove",
         component: "vtherm-pellet-config",

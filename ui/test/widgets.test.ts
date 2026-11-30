@@ -68,6 +68,26 @@ async function render<T extends HTMLElement>(element: T, hass: FakeHass): Promis
     return element;
 }
 
+/**
+ * The styles a Lit element applies to itself, wherever the test environment
+ * puts them: a style element in the shadow root, or an adopted stylesheet.
+ */
+function styleTextOf(element: HTMLElement): string {
+    const root = element.shadowRoot;
+    const inline = Array.from(root?.querySelectorAll("style") ?? [])
+        .map((style) => style.textContent ?? "")
+        .join("\n");
+    if (inline !== "") {
+        return inline;
+    }
+    const sheets =
+        (root as unknown as { adoptedStyleSheets?: readonly CSSStyleSheet[] })
+            .adoptedStyleSheets ?? [];
+    return sheets
+        .map((sheet) => Array.from(sheet.cssRules).map((rule) => rule.cssText).join("\n"))
+        .join("\n");
+}
+
 beforeEach(() => {
     defineHaControlMocks();
     if (customElements.get("vtherm-pellet-overview") === undefined) {
@@ -166,5 +186,43 @@ describe("the diagnostics widget", () => {
             hass,
         );
         expect(widget.shadowRoot?.querySelector("dl")).toBeNull();
+    });
+});
+
+describe("the layout the dashboard expects of a widget", () => {
+    /** The two widgets, with the properties the dashboard gives each one. */
+    async function draw(
+        tag: "vtherm-pellet-overview" | "vtherm-pellet-diagnostics",
+    ): Promise<HTMLElement> {
+        const hass = createFakeHass();
+        registerThermostat(hass);
+        const widget = document.createElement(tag) as HTMLElement & {
+            thermostatId: string;
+        };
+        widget.thermostatId = THERMOSTAT_ID;
+        return render(widget, hass);
+    }
+
+    it("adds the padding of the card the dashboard draws around it", async () => {
+        // The dashboard draws the border of a widget, so the widget draws none: it
+        // only adds the inner padding that puts its title where a native one sits.
+        for (const tag of [
+            "vtherm-pellet-overview",
+            "vtherm-pellet-diagnostics",
+        ] as const) {
+            const styles = styleTextOf(await draw(tag));
+            expect(styles).toContain("padding: 16px");
+            expect(styles).not.toMatch(/border:\s*\d/);
+        }
+    });
+
+    it("draws no frame of its own", async () => {
+        for (const tag of [
+            "vtherm-pellet-overview",
+            "vtherm-pellet-diagnostics",
+        ] as const) {
+            const widget = await draw(tag);
+            expect(widget.shadowRoot?.querySelector("ha-card")).toBeNull();
+        }
     });
 });

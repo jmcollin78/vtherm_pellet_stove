@@ -43,8 +43,13 @@ export class PelletDiagnosticsWidget extends PelletElement {
     };
 
     static override styles = css`
+    /* The dashboard draws the card around a widget: this element only adds the
+       padding of that card, so that the title of the widget sits at the same
+       distance from the border as the title of a native one. */
     :host {
       display: block;
+      box-sizing: border-box;
+      padding: 16px;
       color: var(--primary-text-color);
     }
     h2 {
