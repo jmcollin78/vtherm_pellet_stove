@@ -24,6 +24,9 @@
   est **committé**, car aucune CI du dépôt n'installe Node.
 - Documentation utilisateur (FR/EN) des quatre cartes et du modèle de portée,
   plus `tech-docs/dashboard-websocket-contract.md` pour le contrat des commandes.
+  - `tech-docs/verification-dashboard.md` : la grille de recette fonctionnelle des
+  cartes, utilisée pour la vérification manuelle dans une instance de test
+  (section 9 du change).
 
 ### Changed
 
