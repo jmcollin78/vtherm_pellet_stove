@@ -103,15 +103,15 @@
 > Grille de recette detaillee : `tech-docs/verification-dashboard.md`. Chaque
 > tache ci-dessous y correspond a une section du meme numero.
 
-- [ ] 9.1 Verifier les quatre contributions dans un dashboard reel, avec le
+- [x] 9.1 Verifier les quatre contributions dans un dashboard reel, avec le
       capteur retrouve par le chemin standard du SDK.
-- [ ] 9.2 Verifier le parcours complet d'edition : modification, refus de
+- [x] 9.2 Verifier le parcours complet d'edition : modification, refus de
       validation, annulation, enregistrement.
-- [ ] 9.3 Verifier la bascule de portee dans les deux sens, et l'invariance des
+- [x] 9.3 Verifier la bascule de portee dans les deux sens, et l'invariance des
       valeurs effectives quand aucune modification n'a eu lieu.
-- [ ] 9.4 Verifier la reinitialisation : succes quand elle est permise, motif
+- [x] 9.4 Verifier la reinitialisation : succes quand elle est permise, motif
       affiche quand elle est refusee.
-- [ ] 9.5 Verifier qu'aucune carte n'apparait quand le dashboard est absent, et
+- [x] 9.5 Verifier qu'aucune carte n'apparait quand le dashboard est absent, et
       que l'integration reste fonctionnelle.
 
 ## 10. Documentation
