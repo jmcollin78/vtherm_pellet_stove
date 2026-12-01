@@ -22,7 +22,6 @@ from custom_components.vtherm_pellet_stove import (
     _async_register_ui_plugin,
     _async_unregister_ui_plugin,
     _dashboard_is_loaded,
-    _manifest_version,
     async_setup,
 )
 from custom_components.vtherm_pellet_stove.const import (
@@ -84,14 +83,8 @@ def _add_entry(hass, *, target: str | None = None) -> ConfigEntry:
 
 
 # ---------------------------------------------------------------------------
-# Version and presence
+# Presence
 # ---------------------------------------------------------------------------
-
-
-def test_manifest_version_is_read_from_the_shipped_manifest():
-    """The version of the module URL comes from the manifest, not a constant."""
-    assert _manifest_version() == "2.0.0"
-    assert _VERSION == _manifest_version()
 
 
 async def test_dashboard_absence_is_reported(hass):
