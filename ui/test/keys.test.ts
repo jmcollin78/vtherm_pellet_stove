@@ -16,6 +16,8 @@ import {
     POWER_BOOST_KEY,
     POWER_CONTROL_KEY,
     POWER_DEPENDENT_KEYS,
+    groupsFor,
+    isFieldHidden,
     isFieldInactive,
 } from "../src/keys.js";
 
@@ -80,6 +82,42 @@ describe("isFieldInactive", () => {
         expect(isFieldInactive("power_levels", { [POWER_CONTROL_KEY]: "off" })).toBe(
             false,
         );
+    });
+});
+
+describe("isFieldHidden", () => {
+    it("hides dependent settings but not the power switch when control is off", () => {
+        const values = valuesWith(false);
+        for (const key of POWER_DEPENDENT_KEYS) {
+            expect(isFieldHidden(key, values)).toBe(true);
+        }
+        expect(isFieldHidden(POWER_CONTROL_KEY, values)).toBe(false);
+        expect(isFieldHidden("hysteresis_on", values)).toBe(false);
+    });
+
+    it("keeps power settings visible when control is on or unspecified", () => {
+        for (const values of [valuesWith(true), valuesWith(undefined)]) {
+            for (const key of POWER_DEPENDENT_KEYS) {
+                expect(isFieldHidden(key, values)).toBe(false);
+            }
+        }
+    });
+});
+
+describe("groupsFor", () => {
+    it("keeps the advanced group marked as advanced after filtering its fields", () => {
+        const groups = groupsFor([
+            "min_on_percent",
+            "max_on_percent",
+            "safety_room_temp",
+        ]);
+        expect(groups).toEqual([
+            {
+                title: "group.advanced",
+                keys: ["min_on_percent", "max_on_percent", "safety_room_temp"],
+                advanced: true,
+            },
+        ]);
     });
 });
 

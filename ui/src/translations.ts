@@ -91,11 +91,13 @@ export const en = {
     "config.reset.success": "Regulation reset.",
     "config.no_entry":
         "No configuration entry exists yet. Create the global Pellet Stove entry first.",
+    "config.advanced": "Advanced settings ({count})",
 
     // -- Groups of fields ---------------------------------------------------
     "group.hysteresis": "Hysteresis",
     "group.guardrails": "Pellet guard-rails",
     "group.power": "Power level control",
+    "group.advanced": "Advanced settings",
     "group.more": "Other settings",
 
     // -- Field labels -------------------------------------------------------
@@ -147,6 +149,22 @@ export const en = {
     // -- Option labels ------------------------------------------------------
     "option.fan_mode": "Fan mode",
     "option.preset_mode": "Preset mode",
+
+    // -- Diagram of the cycle ----------------------------------------------
+    "diagram.title": "Hysteresis and minimum cycle durations",
+    "diagram.target": "Target",
+    "diagram.on_threshold": "Start threshold",
+    "diagram.off_threshold": "Stop threshold",
+    "diagram.axis_temperature": "Temperature relative to target",
+    "diagram.axis_time": "Time (min)",
+    "diagram.minimum_durations": "Minimum durations",
+    "diagram.minimum_burn": "Minimum burn",
+    "diagram.minimum_off": "Minimum off",
+    "diagram.cooldown": "Cooldown",
+    "diagram.note":
+        "Schematic only: the thresholds act on measured temperature; this is not a temperature forecast.",
+    "diagram.none":
+        "The thresholds and minimum durations are not all available yet.",
 
     // -- Errors -------------------------------------------------------------
     "error.out_of_range": "This value is outside the allowed range.",
@@ -245,10 +263,12 @@ const fr = {
     "config.reset.success": "Régulation réinitialisée.",
     "config.no_entry":
         "Aucune entrée de configuration n'existe encore. Créez d'abord l'entrée globale Pellet Stove.",
+    "config.advanced": "Paramètres avancés ({count})",
 
     "group.hysteresis": "Hystérésis",
     "group.guardrails": "Garde-fous du poêle",
     "group.power": "Pilotage du niveau de puissance",
+    "group.advanced": "Paramètres avancés",
     "group.more": "Autres réglages",
 
     "field.hysteresis_on": "Seuil de démarrage",
@@ -295,8 +315,24 @@ const fr = {
     "field.power_boost_duration_min.helper":
         "Combien de temps dure le boost avant le retour au niveau habituel.",
 
-    "option.fan_mode": "Mode de ventilation",
-    "option.preset_mode": "Préréglage",
+    "option.fan_mode": "Mode ventilateur",
+    "option.preset_mode": "Mode préréglage",
+
+    // -- Graphique du cycle -------------------------------------------------
+    "diagram.title": "Hystérésis et durées minimales du cycle",
+    "diagram.target": "Consigne",
+    "diagram.on_threshold": "Seuil de démarrage",
+    "diagram.off_threshold": "Seuil d'arrêt",
+    "diagram.axis_temperature": "Température par rapport à la consigne",
+    "diagram.axis_time": "Temps (min)",
+    "diagram.minimum_durations": "Durées minimales",
+    "diagram.minimum_burn": "Combustion minimale",
+    "diagram.minimum_off": "Arrêt minimal",
+    "diagram.cooldown": "Refroidissement",
+    "diagram.note":
+        "Schéma indicatif : les seuils s'appliquent à la température mesurée ; ce n'est pas une prévision thermique.",
+    "diagram.none":
+        "Les seuils et les durées minimales ne sont pas tous disponibles.",
 
     "error.out_of_range": "Cette valeur est hors de la plage autorisée.",
     "error.invalid_type": "Cette valeur n'est pas du type attendu.",

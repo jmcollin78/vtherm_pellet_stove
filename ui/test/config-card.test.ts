@@ -30,6 +30,26 @@ const FIELDS: readonly FieldPayload[] = [
     { key: "power_control_enabled", kind: "boolean" },
 ];
 
+const CYCLE_FIELDS: readonly FieldPayload[] = [
+    { key: "hysteresis_on", kind: "number", min: 0, max: 5, step: 0.1, unit: "°C" },
+    { key: "hysteresis_off", kind: "number", min: 0, max: 5, step: 0.1, unit: "°C" },
+    { key: "min_on_duration_min", kind: "integer", min: 0, max: 240, step: 1, unit: "min" },
+    { key: "min_off_duration_min", kind: "integer", min: 0, max: 240, step: 1, unit: "min" },
+    { key: "cooldown_duration_min", kind: "integer", min: 0, max: 240, step: 1, unit: "min" },
+    { key: "min_on_percent", kind: "number", min: 0, max: 100, step: 1, unit: "%" },
+    { key: "max_on_percent", kind: "number", min: 0, max: 100, step: 1, unit: "%" },
+    { key: "safety_room_temp", kind: "number", min: 0, max: 40, step: 0.1, unit: "°C" },
+];
+
+const POWER_FIELDS: readonly FieldPayload[] = [
+    { key: "power_control_enabled", kind: "boolean" },
+    { key: "power_control_attribute", kind: "select", options: ["fan_mode", "preset_mode"] },
+    { key: "power_levels", kind: "text_list" },
+    { key: "power_default_level_index", kind: "integer", min: 0, max: 10, step: 1 },
+    { key: "power_boost_enabled", kind: "boolean" },
+    { key: "power_boost_duration_min", kind: "integer", min: 0, max: 120, step: 1, unit: "min" },
+];
+
 /** The global entry, as the integration answers it. */
 const GLOBAL_VALUES = { hysteresis_on: 0.2, power_control_enabled: false };
 
@@ -42,7 +62,11 @@ interface Server {
 }
 
 /** Install a fake server on the `hass`, and return it. */
-function installServer(hass: FakeHass, server: Server): void {
+function installServer(
+    hass: FakeHass,
+    server: Server,
+    fields: readonly FieldPayload[] = FIELDS,
+): void {
     const payloadOf = (thermostat: string | null): ConfigPayload => {
         const dedicated = server.dedicated;
         return {
@@ -51,7 +75,7 @@ function installServer(hass: FakeHass, server: Server): void {
             entry_id: dedicated === undefined ? "global-entry" : "dedicated-entry",
             values:
                 dedicated === undefined ? { ...GLOBAL_VALUES } : { ...dedicated },
-            fields: FIELDS,
+            fields,
         };
     };
     hass.setWebSocketHandler((message) => {
@@ -223,6 +247,96 @@ describe("the configuration card of a dedicated thermostat", () => {
         server.dedicated = { ...GLOBAL_VALUES };
     });
 
+    it("hides unused power settings and gives boost its own row", async () => {
+        const hass = createFakeHass();
+        server.dedicated = {
+            power_control_enabled: false,
+            power_control_attribute: "fan_mode",
+            power_levels: ["1", "2", "3", "4", "5"],
+            power_default_level_index: 2,
+            power_boost_enabled: true,
+            power_boost_duration_min: 15,
+        };
+        installServer(hass, server, POWER_FIELDS);
+        const card = await renderCard(hass, "entry-1");
+        const labelsOf = (): string[] =>
+            Array.from(card.shadowRoot?.querySelectorAll("ha-selector") ?? []).map(
+                (selector) => String((selector as { label?: string }).label),
+            );
+
+        expect(labelsOf()).toEqual(["Enable power level control"]);
+        selectorOf(card, "Enable power level control").change(true);
+        await card.updateComplete;
+
+        expect(labelsOf()).toEqual([
+            "Enable power level control",
+            "Power level attribute",
+            "Power levels",
+            "Default power level index",
+            "Enable boost after setpoint increase",
+            "Boost duration",
+        ]);
+        const boostFields = card.shadowRoot?.querySelector(".power-boost-fields");
+        expect(boostFields?.children).toHaveLength(2);
+        expect(
+            Array.from(boostFields?.querySelectorAll("ha-selector") ?? []).map(
+                (selector) => (selector as { label?: string }).label,
+            ),
+        ).toEqual([
+            "Enable boost after setpoint increase",
+            "Boost duration",
+        ]);
+        expect(styleTextOf(card)).toMatch(/\.power-boost-fields\s*\{[^}]*max-width:\s*632px/s);
+        expect(
+            (selectorOf(card, "Boost duration") as { value?: unknown }).value,
+        ).toBe(15);
+    });
+
+    it("aligns the cycle fields and renders the advanced settings and diagram", async () => {
+        const hass = createFakeHass();
+        server.dedicated = {
+            hysteresis_on: 0.5,
+            hysteresis_off: 0.4,
+            min_on_duration_min: 30,
+            min_off_duration_min: 20,
+            cooldown_duration_min: 10,
+            min_on_percent: 10,
+            max_on_percent: 100,
+            safety_room_temp: 30,
+        };
+        installServer(hass, server, CYCLE_FIELDS);
+        const card = await renderCard(hass, "entry-1");
+
+        const grids = Array.from(card.shadowRoot?.querySelectorAll(".fields") ?? []);
+        expect(grids.slice(0, 2).map((grid) => grid.children.length)).toEqual([2, 3]);
+
+        const advanced = card.shadowRoot?.querySelector<HTMLDetailsElement>(
+            "details.advanced",
+        );
+        expect(advanced?.open).toBe(false);
+        expect(advanced?.querySelector(".fields")?.children).toHaveLength(3);
+        const summary = advanced?.querySelector("summary");
+        expect(summary?.textContent).toContain("3");
+
+        const styles = styleTextOf(card);
+        expect(styles).toMatch(/\.advanced > summary::after\s*\{/);
+        expect(styles).toMatch(/\.advanced\[open\] > summary::after\s*\{/);
+        expect(styles).toMatch(/list-style:\s*none/);
+        summary?.click();
+        expect(advanced?.open).toBe(true);
+        summary?.click();
+        expect(advanced?.open).toBe(false);
+
+        const diagram = card.shadowRoot?.querySelector(".diagram");
+        const svg = diagram?.querySelector("svg");
+        expect(svg?.getAttribute("viewBox")).toBe("0 0 560 226");
+        expect(svg?.querySelectorAll("line.axis")).toHaveLength(2);
+        expect(svg?.querySelectorAll("line.threshold")).toHaveLength(3);
+        expect(svg?.querySelectorAll("rect.phase")).toHaveLength(3);
+        expect(diagram?.textContent).toContain("Schematic only");
+        expect(diagram?.textContent).toContain("60 min");
+    });
+
     it("writes the changed fields in one batch and shows the saved values", async () => {
         const hass = createFakeHass();
         installServer(hass, server);
@@ -312,8 +426,10 @@ describe("the configuration card of a dedicated thermostat", () => {
         ).map((button) => button.textContent?.trim());
 
         // The configuration pages of Home Assistant put the destructive action on
-        // the left and the primary one on the right.
+        // the left and the draft actions together on the right.
         expect(labels).toEqual(["Reset regulation", "Discard", "Save"]);
+        expect(styleTextOf(card)).toMatch(/\.card-actions\s*\{[^}]*justify-content:\s*flex-end/s);
+        expect(styleTextOf(card)).toMatch(/\.card-actions \.danger\s*\{[^}]*margin-right:\s*auto/s);
     });
 
     it("draws its content and actions inside a ha-card", async () => {
@@ -436,41 +552,49 @@ describe("the fields the power control switch greys out", () => {
         return (selectorOf(card, label) as { disabled?: boolean }).disabled;
     }
 
-    it("greys the five dependent fields as soon as the switch is turned off", async () => {
+    function labelsOf(card: PelletConfigCard): string[] {
+        return Array.from(card.shadowRoot?.querySelectorAll("ha-selector") ?? []).map(
+            (selector) => String((selector as { label?: string }).label),
+        );
+    }
+
+    it("hides the five dependent fields as soon as the switch is turned off", async () => {
         const hass = createFakeHass();
         installPowerServer(hass, { power_control_enabled: true });
         const card = await renderCard(hass, "entry-1");
 
-        // Nothing is greyed while the piloting is on.
-        expect(disabledOf(card, "Power levels")).toBe(false);
-        expect(disabledOf(card, "Enable boost after setpoint increase")).toBe(false);
+        expect(labelsOf(card)).toEqual([
+            "Enable power level control",
+            "Power level attribute",
+            "Power levels",
+            "Default power level index",
+            "Enable boost after setpoint increase",
+            "Boost duration",
+        ]);
 
         selectorOf(card, "Enable power level control").change(false);
         await card.updateComplete;
 
-        // No save was needed: the rule follows the draft the user is editing.
-        expect(disabledOf(card, "Power level attribute")).toBe(true);
-        expect(disabledOf(card, "Power levels")).toBe(true);
-        expect(disabledOf(card, "Default power level index")).toBe(true);
-        expect(disabledOf(card, "Enable boost after setpoint increase")).toBe(true);
-        expect(disabledOf(card, "Boost duration")).toBe(true);
+        // No save is needed: the fields follow the draft the user is editing.
+        expect(labelsOf(card)).toEqual(["Enable power level control"]);
     });
 
-    it("never greys the switch itself, so the piloting can be turned back on", async () => {
+    it("keeps the switch visible so the piloting can be turned back on", async () => {
         const hass = createFakeHass();
         installPowerServer(hass, { power_control_enabled: false });
         const card = await renderCard(hass, "entry-1");
 
         expect(disabledOf(card, "Enable power level control")).toBe(false);
-        expect(disabledOf(card, "Power levels")).toBe(true);
+        expect(labelsOf(card)).toEqual(["Enable power level control"]);
 
         selectorOf(card, "Enable power level control").change(true);
         await card.updateComplete;
 
         expect(disabledOf(card, "Power levels")).toBe(false);
+        expect(labelsOf(card)).toContain("Boost duration");
     });
 
-    it("keeps the value of a greyed field when the piloting is turned off", async () => {
+    it("keeps the value of hidden fields when the piloting is turned off", async () => {
         const hass = createFakeHass();
         const stored: Record<string, unknown> = {
             power_control_enabled: true,
@@ -498,14 +622,13 @@ describe("the fields the power control switch greys out", () => {
 
         selectorOf(card, "Enable power level control").change(false);
         await card.updateComplete;
-        expect(disabledOf(card, "Power levels")).toBe(true);
+        expect(labelsOf(card)).not.toContain("Power levels");
 
         buttonOf(card, "Save").click();
         await card.updateComplete;
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        // The card greys the field, it does not erase the setting: the level list
-        // is still there for when the piloting is turned back on.
+        // The card hides the field, it does not erase its setting.
         expect(stored["power_control_enabled"]).toBe(false);
         expect(stored["power_levels"]).toEqual(["1", "2"]);
     });

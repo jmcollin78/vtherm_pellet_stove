@@ -18,12 +18,21 @@ export type ConfigKey = string;
 /** The heading of the group of the fields this module does not know. */
 export const MORE_GROUP_KEY = "group.more";
 
-/** A group of fields of the card. */
+/**
+ * A group of fields of the card.
+ *
+ * A group drawn as advanced settings sits in a panel that is closed at first,
+ * with the number of fields it holds: those settings are set once, and opening
+ * them is a deliberate act. The other groups are drawn open, in the order the
+ * card draws its sections.
+ */
 export interface FieldGroup {
     /** The translation key of the heading. */
     readonly title: MessageKey;
     /** The config keys of the group, in display order. */
     readonly keys: readonly ConfigKey[];
+    /** Whether the group is an advanced setting, closed behind a panel. */
+    readonly advanced?: boolean;
 }
 
 /**
@@ -31,17 +40,15 @@ export interface FieldGroup {
  *
  * The order follows the regulation: the hysteresis decides when the stove
  * starts and stops, the guard-rails decide how often it may, and the power
- * control is the optional part that pilots the level of the stove.
+ * control is the optional part that pilots the level of the stove. The safety
+ * cut-off and the two on_percent bounds are set once for an installation and
+ * are read again only when something goes wrong, so they sit in the advanced
+ * settings.
  */
 export const FIELD_GROUPS: readonly FieldGroup[] = [
     {
         title: "group.hysteresis",
-        keys: [
-            "hysteresis_on",
-            "hysteresis_off",
-            "min_on_percent",
-            "max_on_percent",
-        ],
+        keys: ["hysteresis_on", "hysteresis_off"],
     },
     {
         title: "group.guardrails",
@@ -49,7 +56,6 @@ export const FIELD_GROUPS: readonly FieldGroup[] = [
             "min_on_duration_min",
             "min_off_duration_min",
             "cooldown_duration_min",
-            "safety_room_temp",
         ],
     },
     {
@@ -62,6 +68,11 @@ export const FIELD_GROUPS: readonly FieldGroup[] = [
             "power_boost_enabled",
             "power_boost_duration_min",
         ],
+    },
+    {
+        title: "group.advanced",
+        keys: ["min_on_percent", "max_on_percent", "safety_room_temp"],
+        advanced: true,
     },
 ];
 
@@ -121,7 +132,7 @@ export function groupsFor(keys: readonly ConfigKey[]): readonly FieldGroup[] {
     for (const group of FIELD_GROUPS) {
         const present = group.keys.filter((key) => known.has(key));
         if (present.length > 0) {
-            groups.push({ title: group.title, keys: present });
+            groups.push({ ...group, keys: present });
         }
     }
     const others = keys.filter((key) => !GROUPED_KEYS.includes(key));
@@ -208,19 +219,21 @@ export function phaseKey(value: string | undefined): MessageKey {
 }
 
 /**
- * Whether a field is drawn disabled because its value has no effect.
+ * Whether a visible field is disabled because its value has no effect.
  *
  * A field the card disables keeps its value, and the value is still written with
  * the other ones: the card only says that it changes nothing right now, it does
  * not erase a setting the user may want to keep for later.
  *
- * A field is inactive when a switch it depends on is off: the settings of the
- * power level when the piloting is off, and the duration of the boost when the
- * boost is off. The switches themselves are never in a dependent set.
+ * A field is inactive when a switch it depends on is off: power-dependent
+ * settings when the piloting is off, and the boost duration when the boost is
+ * off. Power-dependent settings are hidden while the piloting is off; the
+ * boost duration stays visible but disabled when only the boost is off.
  *
  * The rule reads the values as the card shows them, a draft rather than the
  * saved ones, so that turning a switch off greys the dependent fields in the
- * same gesture, without waiting for a save.
+ * same gesture, without waiting for a save. Hidden settings remain in the
+ * draft just as disabled settings do.
  *
  * @param key - The config key of the field.
  * @param values - The values the card currently shows, by config key.
@@ -241,4 +254,15 @@ export function isFieldInactive(
     }
     // The same default holds for the piloting: only an explicit `false` greys.
     return values[POWER_CONTROL_KEY] === false;
+}
+
+/** Whether a power-control field should be omitted while its parent switch is off. */
+export function isFieldHidden(
+    key: ConfigKey,
+    values: Readonly<Record<string, unknown>>,
+): boolean {
+    return (
+        POWER_DEPENDENT_KEYS.includes(key) &&
+        values[POWER_CONTROL_KEY] === false
+    );
 }

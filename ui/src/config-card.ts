@@ -34,11 +34,15 @@ import {
     type Scope,
 } from "./config-api.js";
 import { climateOf } from "./entities.js";
+import { cycleValuesOf, isCycleConsistent, renderCycleDiagram, renderCycleNote } from "./cycle-diagram.js";
 import { selectorFor } from "./fields.js";
 import {
+    BOOST_DEPENDENT_KEYS,
+    POWER_BOOST_KEY,
     fieldHelperKey,
     fieldLabel,
     groupsFor,
+    isFieldHidden,
     isFieldInactive,
     isNumericKind,
 } from "./keys.js";
@@ -99,6 +103,64 @@ export class PelletConfigCard extends PelletElement {
     }
     .field {
       margin-bottom: 12px;
+      min-width: 0;
+    }
+    /* The fields of a section are tiles: the grid adds columns with the width,
+       and a tile is at least 300 px wide, so that a name fits on one line next
+       to its control. This is the grid of the native configuration sections. */
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+      column-gap: 16px;
+      align-items: start;
+      margin: 12px 0 0;
+    }
+    .power-boost-fields {
+      grid-column: 1 / -1;
+      max-width: 632px;
+      margin-top: 0;
+    }
+    /* A field with a long control, such as a list of levels or a block of
+       commands, takes the whole width of the grid. */
+    .field.wide {
+      grid-column: 1 / -1;
+    }
+    /* The advanced settings are closed at first, with their number: they are set
+       once, and opening them is a deliberate act. */
+    .advanced {
+      margin: 12px 0;
+      padding: 0 12px;
+      background-color: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
+      border-radius: var(--ha-card-border-radius, 8px);
+    }
+    .advanced > summary {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      font-weight: 500;
+      cursor: pointer;
+      list-style: none;
+    }
+    .advanced > summary::-webkit-details-marker {
+      display: none;
+    }
+    .advanced > summary::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      margin-left: auto;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+      transition: transform 150ms ease;
+    }
+    .advanced[open] > summary::after {
+      transform: rotate(225deg);
+    }
+    .advanced[open] > summary {
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--divider-color);
     }
     .error {
       color: var(--error-color);
@@ -126,38 +188,93 @@ export class PelletConfigCard extends PelletElement {
       padding: 16px;
     }
     .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
       padding: 8px 16px 16px;
     }
-    .actions {
+    .card-actions .danger {
+      margin-right: auto;
+    }
+    /* The diagram of the cycle: drawn as an inline SVG, with the colors of the
+       theme. It scales with the width of the card. */
+    .diagram {
+      margin: 12px 0;
+    }
+    .diagram svg {
+      display: block;
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      overflow: visible;
+    }
+    .diagram .threshold {
+      stroke: var(--secondary-text-color);
+      stroke-width: 1;
+      stroke-dasharray: 4 3;
+    }
+    .diagram .threshold.target {
+      stroke-dasharray: 1 3;
+      opacity: 0.65;
+    }
+    .diagram .band {
+      fill: var(--primary-color);
+      opacity: 0.08;
+    }
+    .diagram .axis {
+      stroke: var(--divider-color);
+      stroke-width: 1;
+    }
+    .diagram .phase {
+      stroke-width: 0;
+    }
+    .diagram .phase.burning {
+      fill: var(--primary-color);
+      opacity: 0.75;
+    }
+    .diagram .phase.off {
+      fill: var(--secondary-text-color);
+      opacity: 0.45;
+    }
+    .diagram .phase.cooldown {
+      fill: var(--warning-color, var(--secondary-text-color));
+      opacity: 0.75;
+    }
+    .diagram .label {
+      font-size: 11px;
+      fill: var(--secondary-text-color);
+    }
+    .diagram-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      border-top: 1px solid var(--divider-color);
+      gap: 6px 16px;
+      font-size: 0.8125rem;
     }
-    button {
-      font: inherit;
-      padding: 8px 16px;
-      border-radius: var(--ha-card-border-radius, 8px);
-      border: 1px solid var(--divider-color);
-      background: none;
-      color: var(--primary-color);
-      cursor: pointer;
+    .diagram-legend > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    button.primary {
+    .diagram-legend .swatch {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 10px;
+      background: var(--secondary-text-color);
+    }
+    .diagram-legend .swatch.start,
+    .diagram-legend .swatch.stop {
+      height: 2px;
       background: var(--primary-color);
-      border-color: var(--primary-color);
-      color: var(--text-primary-color, #fff);
     }
-    button.danger {
-      color: var(--error-color);
-      border-color: var(--error-color);
+    .diagram-legend .swatch.off {
+      opacity: 0.45;
     }
-    button:disabled {
-      opacity: 0.5;
-      cursor: default;
+    .diagram-legend .swatch.cooldown {
+      background: var(--warning-color, var(--secondary-text-color));
     }
-    a {
-      color: var(--primary-color);
+    .diagram-note {
+      color: var(--secondary-text-color);
     }
   `;
 
@@ -263,6 +380,7 @@ export class PelletConfigCard extends PelletElement {
           <h2>${t("config.title")}</h2>
           ${this._renderScope(this._payload)} ${this._renderNotice()}
           ${this._renderFields(this._payload)}
+          ${this._renderCycleDiagram(this._payload)}
         </div>
         ${this._renderActions(this._payload)}
       </ha-card>
@@ -318,16 +436,62 @@ export class PelletConfigCard extends PelletElement {
         );
         const keys = payload.fields.map((field) => field.key);
         const groups = groupsFor(keys);
+        const fieldsFor = (group: (typeof groups)[number]) => {
+            const visibleKeys = group.keys.filter(
+                (key) => !isFieldHidden(key, this._draft),
+            );
+            const boostKeys =
+                group.title === "group.power"
+                    ? visibleKeys.filter(
+                        (key) =>
+                            key === POWER_BOOST_KEY ||
+                            BOOST_DEPENDENT_KEYS.includes(key),
+                    )
+                    : [];
+            const regularKeys = visibleKeys.filter(
+                (key) => !boostKeys.includes(key),
+            );
+            const renderKeys = (fieldKeys: readonly string[]) =>
+                fieldKeys.map((key) => {
+                    const field = byKey.get(key);
+                    return field === undefined ? nothing : this._renderField(field);
+                });
+            return html`
+        <div class="fields">
+          ${renderKeys(regularKeys)}
+          ${boostKeys.length === 0
+                    ? nothing
+                    : html`<div class="fields power-boost-fields">
+                ${renderKeys(boostKeys)}
+              </div>`}
+        </div>
+      `;
+        };
         return html`
       ${groups.map(
-            (group) => html`
-          <h3>${t(group.title)}</h3>
-          ${group.keys.map((key) => {
-                const field = byKey.get(key);
-                return field === undefined ? nothing : this._renderField(field);
-            })}
-        `,
+            (group) =>
+                group.advanced
+                    ? html`<details class="advanced">
+                <summary>${t("config.advanced", { count: group.keys.length })}</summary>
+                ${fieldsFor(group)}
+              </details>`
+                    : html`<h3>${t(group.title)}</h3>${fieldsFor(group)}`,
         )}
+    `;
+    }
+
+    /** Draw the cycle diagram from the current draft. */
+    private _renderCycleDiagram(payload: ConfigPayload): TemplateResult {
+        const cycle = cycleValuesOf(this._draft);
+        const unit =
+            payload.fields.find((field) => field.key === "hysteresis_on")?.unit ?? "°C";
+        return html`
+      <h3>${t("diagram.title")}</h3>
+      <div class="diagram">
+        ${cycle === undefined || !isCycleConsistent(cycle)
+                ? renderCycleNote()
+                : renderCycleDiagram(cycle, unit)}
+      </div>
     `;
     }
 
@@ -340,10 +504,10 @@ export class PelletConfigCard extends PelletElement {
         const value = this._draft[field.key];
         const helper = fieldHelperKey(field.key);
         const error = this._errors[field.key];
-        // A field whose value changes nothing is drawn disabled, following the draft
-        // and not the saved values: turning the power control off greys its five
-        // settings in the same gesture. The value stays in the draft and is still
-        // written, so an unused setting is not lost.
+        // A visible field whose value changes nothing is drawn disabled, following
+        // the draft and not the saved values. Power-dependent fields are hidden by
+        // the group renderer while their switch is off; hidden values stay in the
+        // draft and are still written, so an unused setting is not lost.
         const inactive = isFieldInactive(field.key, this._draft);
         return html`
       <div class="field">
@@ -417,7 +581,6 @@ export class PelletConfigCard extends PelletElement {
               ${t("config.reset")}
             </button>`
                 : nothing}
-        <span class="spacer"></span>
         <button
           ?disabled=${!this._dirty || this._busy}
           @click=${() => this._discard()}
