@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from pathlib import Path
+
 # ---------------------------------------------------------------------------
 # Integration identity
 # ---------------------------------------------------------------------------
@@ -62,6 +65,10 @@ CONF_POWER_CONTROL_ENABLED = "power_control_enabled"
 #: HA climate attribute used to set power level: "fan_mode" or "preset_mode".
 CONF_POWER_CONTROL_ATTRIBUTE = "power_control_attribute"
 
+#: The two values of :data:`CONF_POWER_CONTROL_ATTRIBUTE`.
+POWER_ATTRIBUTE_FAN_MODE = "fan_mode"
+POWER_ATTRIBUTE_PRESET_MODE = "preset_mode"
+
 #: Ordered list of power level values (weakest → strongest).
 CONF_POWER_LEVELS = "power_levels"
 
@@ -110,6 +117,138 @@ DEFAULT_OPTIONS: dict = {
     CONF_POWER_DEFAULT_LEVEL_INDEX: DEFAULT_POWER_DEFAULT_LEVEL_INDEX,
     CONF_POWER_BOOST_ENABLED: DEFAULT_POWER_BOOST_ENABLED,
     CONF_POWER_BOOST_DURATION_MIN: DEFAULT_POWER_BOOST_DURATION_MIN,
+}
+
+# ---------------------------------------------------------------------------
+# VTherm Dashboard integration
+# ---------------------------------------------------------------------------
+
+#: Domain of the Versatile Thermostat dashboard integration.
+DASHBOARD_DOMAIN = "vtherm_dashboard"
+
+#: Versions of the dashboard this plugin supports.
+#:
+#: The lower bound carries the ``-0`` pre-release marker so that a beta of the
+#: same version is accepted: the dashboard is published as pre-releases before
+#: its first stable. The upper bound keeps the plugin on the 0.x contract, whose
+#: SDK is the one bundled in the module.
+DASHBOARD_VERSION = ">=0.2.0-0,<1.0"
+
+#: URL under which the built UI module is served. The dashboard imports the
+#: module from here, so the path is owned by the plugin.
+STATIC_URL = f"/{DOMAIN}_static"
+
+#: Folder where the build in ``ui/`` writes the module served by the dashboard.
+WWW_DIR = Path(__file__).parent / "www"
+
+#: File name of the committed bundle, relative to :data:`WWW_DIR`.
+UI_BUNDLE_NAME = "vtherm-pellet-stove.js"
+
+# -- WebSocket commands ------------------------------------------------------
+
+#: Read the effective values of a card and where they come from.
+WS_GET_CONFIG = f"{DOMAIN}/config/get"
+
+#: Write a batch of values to the entry that owns them.
+WS_SAVE_CONFIG = f"{DOMAIN}/config/save"
+
+#: Switch a thermostat between the global entry and a dedicated entry.
+WS_SET_SCOPE = f"{DOMAIN}/config/scope"
+
+#: Scope values reported by :data:`WS_GET_CONFIG` and accepted by
+#: :data:`WS_SET_SCOPE`.
+SCOPE_GLOBAL = "global"
+SCOPE_DEDICATED = "dedicated"
+
+#: Error code returned in the per-field error map of :data:`WS_SAVE_CONFIG`.
+ERR_OUT_OF_RANGE = "out_of_range"
+ERR_INVALID_TYPE = "invalid_type"
+ERR_UNKNOWN_FIELD = "unknown_field"
+
+#: Error code returned by :data:`WS_SAVE_CONFIG` when no config entry owns the
+#: values, so there is nothing to write into.
+ERR_NO_CONFIG_ENTRY = "no_config_entry"
+
+#: Error code returned by :data:`WS_SET_SCOPE` when no global entry exists.
+ERR_NO_GLOBAL_ENTRY = "no_global_entry"
+
+#: Domain of the thermostat integration whose thermostats the plugin regulates.
+THERMOSTAT_DOMAIN = "versatile_thermostat"
+
+# ---------------------------------------------------------------------------
+# Shared numeric bounds of the option fields
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigField:
+    """One option of the plugin, described once for every write path.
+
+    The options form of ``config_flow.py`` and the validation of the WebSocket
+    commands both read this table, so a value accepted by the dashboard card is
+    also accepted by the form, and the reverse. The field also describes the
+    control the dashboard card draws, which is why the unit and the allowed
+    options live here rather than in the frontend.
+    """
+
+    #: Key of the value in the config entry data.
+    key: str
+    #: Kind of control: ``number``, ``integer``, ``boolean``, ``select`` or
+    #: ``text_list``.
+    kind: str
+    #: Smallest accepted value, for a numeric field.
+    min: float | None = None
+    #: Largest accepted value, for a numeric field.
+    max: float | None = None
+    #: Input step, for a numeric field.
+    step: float | None = None
+    #: Unit shown after a numeric value.
+    unit: str | None = None
+    #: Allowed values of a ``select`` field.
+    options: tuple[str, ...] = ()
+
+    @property
+    def numeric(self) -> bool:
+        """Whether the field holds a number."""
+        return self.kind in ("number", "integer")
+
+
+#: The option fields, in display order. One entry per config key, shared by the
+#: options form and by the validation of the WebSocket commands.
+CONFIG_FIELDS: tuple[ConfigField, ...] = (
+    # -- Hysteresis ------------------------------------------------------
+    ConfigField(CONF_HYSTERESIS_ON, "number", 0.0, 5.0, 0.01, "°C"),
+    ConfigField(CONF_HYSTERESIS_OFF, "number", 0.0, 5.0, 0.01, "°C"),
+    ConfigField(CONF_MIN_ON_PERCENT, "number", 0.0, 1.0, 0.01),
+    ConfigField(CONF_MAX_ON_PERCENT, "number", 0.0, 1.0, 0.01),
+    # -- Pellet guard-rails ----------------------------------------------
+    ConfigField(CONF_MIN_ON_DURATION_MIN, "integer", 0, 240, 1, "min"),
+    ConfigField(CONF_MIN_OFF_DURATION_MIN, "integer", 0, 240, 1, "min"),
+    ConfigField(CONF_COOLDOWN_DURATION_MIN, "integer", 0, 60, 1, "min"),
+    ConfigField(CONF_SAFETY_ROOM_TEMP, "number", 15.0, 40.0, 0.1, "°C"),
+    # -- Power level control ---------------------------------------------
+    ConfigField(CONF_POWER_CONTROL_ENABLED, "boolean"),
+    ConfigField(
+        CONF_POWER_CONTROL_ATTRIBUTE,
+        "select",
+        options=(POWER_ATTRIBUTE_FAN_MODE, POWER_ATTRIBUTE_PRESET_MODE),
+    ),
+    ConfigField(CONF_POWER_LEVELS, "text_list"),
+    ConfigField(CONF_POWER_DEFAULT_LEVEL_INDEX, "integer", 0, 10, 1),
+    ConfigField(CONF_POWER_BOOST_ENABLED, "boolean"),
+    ConfigField(CONF_POWER_BOOST_DURATION_MIN, "integer", 0, 120, 1, "min"),
+)
+
+#: The option fields by config key.
+CONFIG_FIELD_BY_KEY: dict[str, ConfigField] = {
+    field.key: field for field in CONFIG_FIELDS
+}
+
+#: The numeric bounds by config key, derived from :data:`CONFIG_FIELDS`.
+NUMERIC_BOUNDS: dict[str, tuple[float, float, float | None]] = {
+    field.key: (field.min, field.max, field.step)
+    for field in CONFIG_FIELDS
+    if field.numeric and field.min is not None and field.max is not None
 }
 
 # ---------------------------------------------------------------------------

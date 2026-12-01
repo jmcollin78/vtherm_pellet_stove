@@ -50,6 +50,29 @@ For a dry contact, `min_on_duration_min` must cover ignition and useful heating;
 
 **VTherm compatibility:** do not enable this path with VTherm 10.6.4. Its automatic repair can reverse passive adoption of an ON contact. Wait for a version implementing the contract tracked by [issue #2223](https://github.com/jmcollin78/versatile_thermostat/issues/2223), and validate that version before use.
 
+## Versatile Thermostat dashboard
+
+If the [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) is installed, the plugin declares four cards in it, without creating a hard dependency: the dashboard remains optional and its absence produces neither an error nor a warning.
+
+| Card                | Location                   | Value                                                                        |
+| ------------------- | -------------------------- | ---------------------------------------------------------------------------- |
+| Overview            | Dashboard tab, two columns | Every stove in the pellet regulation: phase, last reason, next deadline.     |
+| Diagnostics         | Overview of one thermostat | Phase, on-percent, level, elapsed time, boost and guard-rails, read-only.    |
+| Thermostat settings | Menu of one thermostat     | Edits the pellet settings of that thermostat alone, the scope and the reset. |
+| Global settings     | General menu               | Edits the global defaults entry, without the reset action.                   |
+
+Concrete benefit: **no more multi-step Options form** to adjust a setting. The card reads the values actually in use, groups them the way the regulation works (hysteresis, guard-rails, power control), lets you change several fields and save them in one operation, and shows a validation refusal **next to the faulty field**. Moving a thermostat from the global entry to a dedicated one is a single button, and the effective values do not change in the process.
+
+Walkthrough: [documentation/en/vtherm_pellet_stove.md §5 bis](documentation/en/vtherm_pellet_stove.md#5-bis-versatile-thermostat-dashboard).
+
+### Breaking change: the diagnostic sensor moved to another device
+
+The diagnostic sensor is now attached to **the device of the VTherm thermostat**, not to a device of the plugin. That is what lets the dashboard find it through the standard SDK path.
+
+- **`entity_id` and `unique_id` preserved**: automations, history and existing cards keep working.
+- **Displayed name changed**: it now derives from the thermostat name. This is an accepted breaking change of this release.
+- **Fallback**: if the thermostat device cannot be resolved, the sensor is created on a device of the plugin rather than omitted.
+
 ## Installation
 
 ### Via HACS (Recommended)

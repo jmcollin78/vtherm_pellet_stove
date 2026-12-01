@@ -27,6 +27,12 @@
         },
         "reset_save_failed": {
             "message": "The VTherm is OFF and its regulation was reset, but saving failed. The reset may not survive a restart."
+        },
+        "config_save_no_entry": {
+            "message": "No configuration entry owns the settings of this thermostat."
+        },
+        "config_scope_no_global": {
+            "message": "Create the global Pellet Stove entry before personalising a thermostat. Without it there are no values to copy."
         }
     },
     "entity": {

@@ -48,6 +48,29 @@ Pour un contact sec, `min_on_duration_min` doit couvrir l'allumage et la chauffe
 
 **Compatibilité VTherm :** ne pas activer ce parcours avec VTherm 10.6.4. Sa réparation automatique peut inverser l'adoption passive d'un contact ON. Attendre une version intégrant le contrat suivi par [l'issue #2223](https://github.com/jmcollin78/versatile_thermostat/issues/2223) et vérifier cette version avant usage.
 
+## Dashboard Versatile Thermostat
+
+Si le dashboard [vtherm_dashboard](https://github.com/bontiv/vtherm_dashboard) est installé, le plugin y déclare quatre cartes sans créer de dépendance obligatoire : le dashboard reste facultatif et son absence ne produit ni erreur ni avertissement.
+
+| Carte                  | Emplacement                             | Apport                                                                               |
+| ---------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
+| Synthèse               | Onglet *Tableau de bord*, deux colonnes | Tous les poêles en régulation pellet : phase, dernier motif, prochaine échéance.     |
+| Diagnostic             | Vue d'ensemble d'un thermostat          | Phase, part de marche, niveau, durée écoulée, boost et garde-fous, en lecture seule. |
+| Réglages du thermostat | Menu d'un thermostat                    | Édition des réglages pellet du seul thermostat, portée, réinitialisation.            |
+| Réglages globaux       | Menu général                            | Édition de l'entrée de defaults globaux, sans réinitialisation.                      |
+
+Plus-value concrète : **plus besoin du formulaire Options multi-étapes** pour ajuster un réglage. La carte lit les valeurs réellement utilisées, les regroupe selon la régulation (hystérésis, garde-fous, pilotage de puissance), permet de modifier plusieurs champs puis de les enregistrer en une seule opération, et affiche un refus de validation **au voisinage du champ fautif**. Le passage d'un thermostat de l'entrée globale à une entrée dédiée se fait d'un bouton, sans changer les valeurs effectives.
+
+Détail du parcours : [documentation/fr/vtherm_pellet_stove.md §5 bis](documentation/fr/vtherm_pellet_stove.md#5-bis-dashboard-versatile-thermostat).
+
+### Rupture : le capteur de diagnostic change d'appareil
+
+Le capteur de diagnostic est désormais rattaché à **l'appareil du thermostat VTherm**, et non plus à un appareil propre au plugin. C'est ce qui permet au dashboard de le retrouver par le chemin standard du SDK.
+
+- **`entity_id` et `unique_id` conservés** : automatisations, historique et cartes existantes continuent de fonctionner.
+- **Nom affiché modifié** : il dérive maintenant du nom du thermostat. C'est une rupture assumée de cette version.
+- **Repli** : si l'appareil du thermostat ne peut pas être résolu, le capteur est créé sur un appareil propre au plugin plutôt que d'être omis.
+
 ## Installation
 
 ### Via HACS (recommandé)
