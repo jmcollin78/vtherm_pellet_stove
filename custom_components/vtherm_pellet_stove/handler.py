@@ -7,10 +7,12 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.storage import Store
 from homeassistant.util import slugify
+from homeassistant.util.unit_conversion import TemperatureConverter, TemperatureDeltaConverter
 from vtherm_api.log_collector import get_vtherm_logger
 
 from .const import (
@@ -184,7 +186,7 @@ class PelletRegulationHandler:
         self._store = Store(hass, STORAGE_VERSION, STORAGE_KEY.format(slug))
 
         _LOGGER.debug(
-            "%s - init_algorithm hysteresis_on=%s hysteresis_off=%s "
+            "%s - init_algorithm hysteresis_on=%s°C hysteresis_off=%s°C "
             "min_on=%smin min_off=%smin cooldown=%smin safety=%s°C",
             self._thermostat.name,
             self._opts[CONF_HYSTERESIS_ON],
@@ -550,6 +552,16 @@ class PelletRegulationHandler:
         target = self._thermostat.target_temperature
         current = self._thermostat.current_temperature
         slope = self._thermostat.last_temperature_slope
+        unit = self._thermostat.hass.config.units.temperature_unit
+        celsius = UnitOfTemperature.CELSIUS
+        if unit != celsius:
+            # Drop conversion noise so an exact threshold (e.g. 78.8°F) stays inclusive.
+            if target is not None:
+                target = round(TemperatureConverter.convert(target, unit, celsius), 12)
+            if current is not None:
+                current = round(TemperatureConverter.convert(current, unit, celsius), 12)
+            if slope is not None:
+                slope = round(TemperatureDeltaConverter.convert(slope, unit, celsius), 12)
         hvac_mode = self._thermostat.vtherm_hvac_mode or "off"
 
         if target is None:

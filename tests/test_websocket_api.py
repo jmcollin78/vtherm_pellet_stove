@@ -22,6 +22,9 @@ from __future__ import annotations
 
 import pytest
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
+from pytest_homeassistant_custom_component.typing import MockHAClientWebSocket
 
 from custom_components.vtherm_pellet_stove.const import (
     CONF_HYSTERESIS_ON,
@@ -318,3 +321,31 @@ async def test_scope_dedicated_without_global_entry_is_refused(hass, ws):
     assert response["success"] is False
     assert response["error"]["code"] == ERR_NO_GLOBAL_ENTRY
     assert _entries(hass) == []
+
+
+async def test_dashboard_edits_fahrenheit_and_preserves_celsius_contract(hass: HomeAssistant, ws: MockHAClientWebSocket, global_entry: ConfigEntry) -> None:
+    """Fahrenheit requests share the same stored values as clients that use Celsius."""
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    await ws.send_json_auto_id({"type": WS_GET_CONFIG, "temperature_unit": "system"})
+    result = (await ws.receive_json())["result"]
+    assert result["temperature_unit"] == "°F"
+    assert result["values"]["safety_room_temp"] == 78.8
+    assert result["values"]["hysteresis_off"] == 0.54
+    field = next(field for field in result["fields"] if field["key"] == "hysteresis_on")
+    assert (field["min"], field["max"], field["step"], field["unit"]) == (0, 9, 0.001, "°F")
+
+    command = {"type": WS_SAVE_CONFIG, "temperature_unit": "°F"}
+    await ws.send_json_auto_id({**command, "values": {"safety_room_temp": 105, "hysteresis_on": True}})
+    refused = (await ws.receive_json())["result"]
+    assert refused["errors"] == {"safety_room_temp": ERR_OUT_OF_RANGE, "hysteresis_on": ERR_INVALID_TYPE}
+    assert refused["values"]["safety_room_temp"] == 78.8
+
+    await ws.send_json_auto_id({**command, "values": {"safety_room_temp": 104, "hysteresis_on": 1.8}})
+    saved = (await ws.receive_json())["result"]
+    assert saved["saved"] and saved["values"]["safety_room_temp"] == 104
+    assert global_entry.data["safety_room_temp"] == 40
+    assert global_entry.data["hysteresis_on"] == 1
+    assert (await _get(ws))["result"]["values"]["safety_room_temp"] == 40
+
+    await ws.send_json_auto_id({**command, "values": {"safety_room_temp": 80}})
+    assert (await ws.receive_json())["result"]["values"]["safety_room_temp"] == 80

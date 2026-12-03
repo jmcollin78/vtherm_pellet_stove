@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- On Fahrenheit installations, the controller applies the safety cutoff,
+  hysteresis thresholds, and power level thresholds in the correct unit.
+  Configuration forms and the dashboard display and accept temperatures in
+  Home Assistant’s configured unit. Fahrenheit users should check the safety
+  cutoff and hysteresis after upgrading: these values are stored in °C, but
+  earlier versions compared them directly to °F readings.
+
 ### Added
 
 - **Cartes du dashboard Versatile Thermostat.** L'intégration déclare un module

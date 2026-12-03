@@ -35,6 +35,8 @@ la configuration de tous les poêles de l'installation.
 | `WS_SAVE_CONFIG`     | `vtherm_pellet_stove/config/save`  | Écrit un lot de valeurs.                       |
 | `WS_SET_SCOPE`       | `vtherm_pellet_stove/config/scope` | Bascule entre entrée globale et entrée dédiée. |
 
+> **TODO (French translation needed):** describe the optional `temperature_unit` field. It sets the unit of temperature values and bounds and defaults to °C for all three commands. For `get` and `scope`, the card sends `"system"` and receives the installation's unit in `temperature_unit`. It sends that explicit unit back on `save`. Configuration entries stay stored in °C.
+
 ### 2.1 `config/get`
 
 Requête :
@@ -53,6 +55,7 @@ Réponse :
   "thermostat": "<uid ou null>",
   "scope": "global" | "dedicated",
   "entry_id": "<entry_id ou null>",
+  "temperature_unit": "°C",
   "values": { "<clé>": <valeur>, ... },
   "fields": [
     { "key": "hysteresis_on", "kind": "number", "min": 0, "max": 5, "step": 0.01, "unit": "°C" },

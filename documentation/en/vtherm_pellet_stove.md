@@ -286,6 +286,8 @@ Accepted breaking change, worth knowing: **the displayed name of the sensor chan
 
 ## 6. Configuration reference
 
+The Home Assistant configuration forms and dashboard use the installation’s temperature unit. On a Fahrenheit installation, the default safety cutoff is 78.8 °F. The default start threshold is 0.9 °F below the target, and the stop threshold is 0.54 °F above it. The minimum run and rest times still apply.
+
 ### Hysteresis
 
 | Parameter        | Default  | Description                                                        |

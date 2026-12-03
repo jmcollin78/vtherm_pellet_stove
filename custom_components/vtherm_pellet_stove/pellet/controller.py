@@ -202,10 +202,10 @@ class PelletRegulationController:
         self._state.current_level_index = decision.level_index
 
         _LOGGER.debug(
-            "PelletRegulationController.calculate target=%.1f current=%s "
+            "PelletRegulationController.calculate target=%.1f°C current=%s "
             "on_percent=%.1f reason=%s level_index=%s",
             target_temp,
-            f"{current_temp:.1f}" if current_temp is not None else "N/A",
+            f"{current_temp:.1f}°C" if current_temp is not None else "N/A",
             decision.on_percent,
             decision.reason,
             decision.level_index,
@@ -462,6 +462,7 @@ class PelletRegulationController:
                 if boost_active and state.boost_until
                 else None
             ),
+            "temperature_unit": "°C",
             "hysteresis_on": self._hysteresis.hysteresis_on,
             "hysteresis_off": self._hysteresis.hysteresis_off,
             "min_on_duration_min": self._guard.min_on_duration_min,
@@ -594,12 +595,12 @@ class PelletRegulationController:
                 elapsed_off = _elapsed_min(self._state.last_off_at, now)
                 _LOGGER.info(
                     "%s - Stove ignited (reason=%s) after %.0f min off "
-                    "[target=%.1f current=%s]",
+                    "[target=%.1f°C current=%s]",
                     self._name,
                     final_reason,
                     elapsed_off,
                     target,
-                    f"{current:.1f}" if current is not None else "N/A",
+                    f"{current:.1f}°C" if current is not None else "N/A",
                 )
                 self._state.last_on_at = now
             self._state.is_heating = True
@@ -618,12 +619,12 @@ class PelletRegulationController:
                 elapsed_on = _elapsed_min(self._state.last_on_at, now)
                 _LOGGER.info(
                     "%s - Stove off (reason=%s) after %.0f min of heating "
-                    "[target=%.1f current=%s]",
+                    "[target=%.1f°C current=%s]",
                     self._name,
                     final_reason,
                     elapsed_on,
                     target,
-                    f"{current:.1f}" if current is not None else "N/A",
+                    f"{current:.1f}°C" if current is not None else "N/A",
                 )
                 self._state.last_off_at = now
             self._state.is_heating = False

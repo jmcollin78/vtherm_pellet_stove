@@ -243,7 +243,7 @@ export function renderCycleNote(): TemplateResult {
  * @param unit - The temperature unit of Home Assistant.
  */
 function formatDelta(value: number, unit: string, positive: boolean): string {
-  const rounded = Math.round(Math.abs(value) * 10) / 10;
+  const rounded = Math.round(Math.abs(value) * 1000) / 1000;
   const sign = positive ? "+" : "\u2212";
   return `${sign}${rounded} ${unit}`;
 }

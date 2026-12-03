@@ -393,6 +393,22 @@ def test_scenario_9_no_boost_on_small_rise() -> None:
     assert ctrl._state.boost_until is None
 
 
+def test_scenario_9_boost_triggers_on_converted_half_degree_rise() -> None:
+    """A 60.2°F to 61.1°F rise converts to exactly 0.5°C and triggers the boost."""
+    ctrl = _make_ctrl(
+        power_control_enabled=True,
+        power_levels=["1", "2", "3", "4", "5"],
+        power_boost_enabled=True,
+        power_boost_duration_min=15,
+    )
+    now = _now()
+
+    ctrl.calculate(target_temp=15.666666666667, current_temp=15.0, hvac_mode="heat", now=now)
+    ctrl.calculate(target_temp=16.166666666667, current_temp=15.0, hvac_mode="heat", now=now)
+
+    assert ctrl._state.boost_until is not None
+
+
 # ---------------------------------------------------------------------------
 # Persistance de l'état (save / restore)
 # ---------------------------------------------------------------------------

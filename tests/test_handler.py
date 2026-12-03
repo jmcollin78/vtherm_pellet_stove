@@ -67,6 +67,7 @@ def _make_hass(entries: list | None = None):
     """Construit un faux HomeAssistant avec config_entries et services."""
     hass = MagicMock()
     hass.data = {}
+    hass.config.units.temperature_unit = "°C"
     hass.config_entries.async_entries = MagicMock(return_value=entries or [])
     hass.services.async_call = AsyncMock()
     physical_states = {}
@@ -451,6 +452,70 @@ async def test_conflicting_physical_status_blocks_automatic_ignition():
 
     scheduler.start_cycle.assert_not_awaited()
     assert handler._controller.is_heating is False
+
+
+@pytest.mark.parametrize(
+    ("unit", "target", "current", "slope"),
+    [("°C", 20.0, 19.25, 0.15), ("°F", 68.0, 66.65, 0.27)],
+)
+async def test_control_uses_celsius_for_hysteresis_and_power(unit: str, target: float, current: float, slope: float) -> None:
+    """Equivalent readings must select the same heating state and power level."""
+    thermostat = _make_thermostat(
+        _make_hass(),
+        target_temperature=target,
+        current_temperature=current,
+        last_temperature_slope=slope,
+    )
+    thermostat.hass.config.units.temperature_unit = unit
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+
+    await handler.control_heating(timestamp=_now())
+
+    assert handler._controller.is_heating
+    # A 0.75°C deficit rising at 0.15°C/h selects the middle level.
+    assert handler._controller.current_level_index == 2
+    assert handler._controller.get_debug_attributes()["temperature_unit"] == "°C"
+
+
+async def test_fahrenheit_hysteresis_at_default_thresholds() -> None:
+    """Both hysteresis boundaries are inclusive after unit conversion."""
+    thermostat = _make_thermostat(_make_hass(), target_temperature=68.0, current_temperature=67.2)
+    thermostat.hass.config.units.temperature_unit = "°F"
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+
+    await handler.control_heating(timestamp=_now())
+    assert not handler._controller.is_heating
+
+    thermostat.current_temperature = 67.1  # 19.5°C, the ON threshold
+    await handler.control_heating(timestamp=_now())
+    assert handler._controller.is_heating
+
+    thermostat.current_temperature = 68.5
+    await handler.control_heating(timestamp=_now() + timedelta(hours=1))
+    assert handler._controller.is_heating
+
+    thermostat.current_temperature = 68.54  # 20.3°C, the OFF threshold
+    await handler.control_heating(timestamp=_now() + timedelta(hours=1))
+    assert not handler._controller.is_heating
+
+
+async def test_fahrenheit_safety_without_target_uses_system_unit() -> None:
+    """The safety cutoff still applies when the thermostat loses its target."""
+    thermostat = _make_thermostat(_make_hass(), target_temperature=None, current_temperature=78.7)
+    thermostat.hass.config.units.temperature_unit = "°F"
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    handler._controller.state.is_heating = True
+
+    await handler.control_heating(timestamp=_now())
+    assert handler._controller.is_heating
+
+    thermostat.current_temperature = 78.8
+    await handler.control_heating(timestamp=_now())
+    assert not handler._controller.is_heating
+    assert handler._controller.last_reason == "safety"
 
 
 async def test_safety_stop_without_target_requests_off():

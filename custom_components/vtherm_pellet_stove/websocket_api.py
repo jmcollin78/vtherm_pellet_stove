@@ -31,14 +31,15 @@ from homeassistant.components.websocket_api.decorators import (
     require_admin,
     websocket_command,
 )
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from vtherm_api.log_collector import get_vtherm_logger
 
 from . import config_store
 from .config_store import ConfigStoreError, EffectiveConfig
+from .config_temperature import CELSIUS, convert_settings, display_fields
 from .const import (
-    CONFIG_FIELDS,
     DATA_HANDLERS,
     DOMAIN,
     ERR_NO_CONFIG_ENTRY,
@@ -58,6 +59,7 @@ ATTR_THERMOSTAT = "thermostat"
 
 #: Field of :data:`const.WS_SAVE_CONFIG` holding the values to write.
 ATTR_VALUES = "values"
+ATTR_TEMPERATURE_UNIT = "temperature_unit"
 
 #: Field of :data:`const.WS_SET_SCOPE` holding the requested scope.
 ATTR_SCOPE = "scope"
@@ -87,15 +89,26 @@ def _field_payload(field: ConfigField) -> dict[str, Any]:
     return payload
 
 
-def _config_payload(effective: EffectiveConfig, thermostat: str | None) -> dict[str, Any]:
+def _config_payload(effective: EffectiveConfig, thermostat: str | None, unit: str) -> dict[str, Any]:
     """Build the answer shared by the three commands."""
     return {
         "thermostat": thermostat,
         "scope": effective.scope,
         "entry_id": effective.entry_id,
-        "values": effective.values,
-        "fields": [_field_payload(field) for field in CONFIG_FIELDS],
+        ATTR_TEMPERATURE_UNIT: unit,
+        "values": convert_settings(effective.values, CELSIUS, unit),
+        "fields": [_field_payload(field) for field in display_fields(unit)],
     }
+
+
+def _read_config(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
+    """Read settings in the requested unit after a lookup or a scope change."""
+    thermostat = msg.get(ATTR_THERMOSTAT)
+    unit = msg[ATTR_TEMPERATURE_UNIT]
+    if unit == "system":
+        unit = hass.config.units.temperature_unit
+    effective = config_store.resolve_effective(hass, thermostat)
+    return _config_payload(effective, thermostat, unit)
 
 
 def resolve_thermostat_name(hass: HomeAssistant, vtherm_uid: str) -> str:
@@ -127,6 +140,7 @@ def resolve_thermostat_name(hass: HomeAssistant, vtherm_uid: str) -> str:
 @websocket_command(
     {
         vol.Required("type"): WS_GET_CONFIG,
+        vol.Optional(ATTR_TEMPERATURE_UNIT, default=CELSIUS): vol.In([*UnitOfTemperature, "system"]),
         vol.Optional(ATTR_THERMOSTAT): vol.Any(None, cv.string),
     }
 )
@@ -137,15 +151,14 @@ def ws_get_config(
     msg: dict[str, Any],
 ) -> None:
     """Return the effective values of a card and where they come from."""
-    thermostat = msg.get(ATTR_THERMOSTAT)
-    effective = config_store.resolve_effective(hass, thermostat)
-    connection.send_result(msg["id"], _config_payload(effective, thermostat))
+    connection.send_result(msg["id"], _read_config(hass, msg))
 
 
 @require_admin
 @websocket_command(
     {
         vol.Required("type"): WS_SAVE_CONFIG,
+        vol.Optional(ATTR_TEMPERATURE_UNIT, default=CELSIUS): vol.In(list(UnitOfTemperature)),
         vol.Optional(ATTR_THERMOSTAT): vol.Any(None, cv.string),
         vol.Required(ATTR_VALUES): dict,
     }
@@ -165,14 +178,15 @@ async def ws_save_config(
     the regulation really uses.
     """
     thermostat = msg.get(ATTR_THERMOSTAT)
-    changes = msg[ATTR_VALUES]
+    unit = msg[ATTR_TEMPERATURE_UNIT]
+    changes = convert_settings(msg[ATTR_VALUES], unit, CELSIUS)
 
     errors = config_store.validate_values(changes)
     if errors:
         effective = config_store.resolve_effective(hass, thermostat)
         connection.send_result(
             msg["id"],
-            {**_config_payload(effective, thermostat), "errors": errors, "saved": False},
+            {**_config_payload(effective, thermostat, unit), "errors": errors, "saved": False},
         )
         return
 
@@ -192,7 +206,7 @@ async def ws_save_config(
     effective = config_store.resolve_effective(hass, thermostat)
     connection.send_result(
         msg["id"],
-        {**_config_payload(effective, thermostat), "errors": {}, "saved": True},
+        {**_config_payload(effective, thermostat, unit), "errors": {}, "saved": True},
     )
 
 
@@ -200,6 +214,7 @@ async def ws_save_config(
 @websocket_command(
     {
         vol.Required("type"): WS_SET_SCOPE,
+        vol.Optional(ATTR_TEMPERATURE_UNIT, default=CELSIUS): vol.In([*UnitOfTemperature, "system"]),
         vol.Required(ATTR_THERMOSTAT): cv.string,
         vol.Required(ATTR_SCOPE): vol.In([SCOPE_GLOBAL, SCOPE_DEDICATED]),
     }
@@ -232,8 +247,7 @@ async def ws_set_scope(
     elif await config_store.async_remove_dedicated_entry(hass, thermostat):
         await _apply_to_thermostat(hass, thermostat)
 
-    effective = config_store.resolve_effective(hass, thermostat)
-    connection.send_result(msg["id"], _config_payload(effective, thermostat))
+    connection.send_result(msg["id"], _read_config(hass, msg))
 
 
 # ---------------------------------------------------------------------------

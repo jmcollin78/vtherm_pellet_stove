@@ -286,6 +286,8 @@ Rupture assumée, à connaître : **le nom affiché du capteur change** (il dér
 
 ## 6. Référence des paramètres
 
+> **TODO (French translation needed):** translate the paragraph on temperature units and Fahrenheit defaults from `documentation/en/vtherm_pellet_stove.md`, section “6. Configuration reference”.
+
 ### Hystérésis
 
 | Paramètre        | Défaut   | Description                                                             |
