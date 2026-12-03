@@ -337,6 +337,34 @@ describe("the configuration card of a dedicated thermostat", () => {
         expect(diagram?.textContent).toContain("60 min");
     });
 
+    it("saves a Fahrenheit draft in the unit returned by the server", async () => {
+        const hass = createFakeHass();
+        const payload = {
+            thermostat: "entry-1",
+            scope: "dedicated",
+            entry_id: "dedicated-entry",
+            temperature_unit: "°F",
+            values: { hysteresis_on: 0.9 },
+            fields: [{ ...FIELDS[0], unit: "°F", max: 9, step: 0.001 }],
+        };
+        const messages: unknown[] = [];
+        hass.setWebSocketHandler((message) => {
+            messages.push(message);
+            return { ...payload, saved: true, errors: {} };
+        });
+        const card = await renderCard(hass, "entry-1");
+        expect(messages[0]).toMatchObject({ temperature_unit: "system" });
+        selectorOf(card, "Heating start threshold").change("1.8");
+        await card.updateComplete;
+        buttonOf(card, "Save").click();
+        await card.updateComplete;
+        expect(messages).toContainEqual(expect.objectContaining({
+            type: "vtherm_pellet_stove/config/save",
+            temperature_unit: "°F",
+            values: { hysteresis_on: 1.8 },
+        }));
+    });
+
     it("writes the changed fields in one batch and shows the saved values", async () => {
         const hass = createFakeHass();
         installServer(hass, server);

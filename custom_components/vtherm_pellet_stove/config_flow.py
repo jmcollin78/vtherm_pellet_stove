@@ -10,8 +10,8 @@ from homeassistant.config_entries import ConfigFlow, OptionsFlow
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
+from .config_temperature import CELSIUS, convert_settings, display_fields
 from .const import (
-    CONFIG_FIELDS,
     CONF_COOLDOWN_DURATION_MIN,
     CONF_HYSTERESIS_OFF,
     CONF_HYSTERESIS_ON,
@@ -68,6 +68,11 @@ def resolve_underlying_domain_by_unique_id(hass: Any, unique_id: str) -> str | N
     return _resolve_underlying_domain_from_entry(hass, unique_id)
 
 
+def _form_temperature_unit(flow: ConfigFlow | OptionsFlow) -> str:
+    """Keep the displayed unit for submissions from an already open form."""
+    return flow.context.setdefault("temperature_unit", flow.hass.config.units.temperature_unit)
+
+
 def _field_selector(field: ConfigField) -> selector.Selector:
     """Return the HA selector drawing one option field.
 
@@ -91,23 +96,25 @@ def _field_selector(field: ConfigField) -> selector.Selector:
             max=field.max,
             step=field.step,
             mode=selector.NumberSelectorMode.BOX,
+            **({"unit_of_measurement": field.unit} if field.unit else {}),
         )
     )
 
 
-def build_options_schema(defaults: dict[str, Any]) -> vol.Schema:
+def build_options_schema(defaults: dict[str, Any], unit: str = CELSIUS) -> vol.Schema:
     """Build the shared options schema from the given defaults.
 
     The keys, order and bounds come from :data:`CONFIG_FIELDS`: a second write
     path (the dashboard cards, through the WebSocket commands) validates against
     the same table, so the two cannot drift apart.
     """
+    defaults = convert_settings(defaults, CELSIUS, unit)
     return vol.Schema(
         {
             vol.Optional(field.key, default=defaults.get(field.key)): _field_selector(
                 field
             )
-            for field in CONFIG_FIELDS
+            for field in display_fields(unit)
         }
     )
 
@@ -151,12 +158,15 @@ class PelletStoveConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
 
+        unit = _form_temperature_unit(self)
         if user_input is not None:
-            return self.async_create_entry(title="Pellet Stove defaults", data=user_input)
+            return self.async_create_entry(
+                title="Pellet Stove defaults", data=convert_settings(user_input, unit, CELSIUS)
+            )
 
         return self.async_show_form(
             step_id="global",
-            data_schema=build_options_schema(dict(DEFAULT_OPTIONS)),
+            data_schema=build_options_schema(dict(DEFAULT_OPTIONS), unit),
         )
 
     async def async_step_thermostat(self, user_input: dict[str, Any] | None = None):
@@ -193,8 +203,10 @@ class PelletStoveConfigFlow(ConfigFlow, domain=DOMAIN):
         if target_unique_id is None or entity_id is None:
             return self.async_abort(reason="invalid_target")
 
+        unit = _form_temperature_unit(self)
         if user_input is not None:
-            data = {**user_input, CONF_TARGET_VTHERM: target_unique_id}
+            data = convert_settings(user_input, unit, CELSIUS)
+            data[CONF_TARGET_VTHERM] = target_unique_id
             state = self.hass.states.get(entity_id)
             title = state.name if state is not None else entity_id
             return self.async_create_entry(title=title, data=data)
@@ -208,7 +220,7 @@ class PelletStoveConfigFlow(ConfigFlow, domain=DOMAIN):
                 if switch_underlying
                 else "thermostat_options"
             ),
-            data_schema=build_options_schema(dict(DEFAULT_OPTIONS)),
+            data_schema=build_options_schema(dict(DEFAULT_OPTIONS), unit),
         )
 
     async def async_step_thermostat_options_switch(
@@ -229,11 +241,12 @@ class PelletStoveConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         entry = self._get_reconfigure_entry()
 
+        unit = _form_temperature_unit(self)
         if user_input is not None:
             # Merge new values into data while keeping CONF_TARGET_VTHERM (if
             # present) so per-thermostat entries still target the right VTherm.
             # Clearing options ensures _resolve_options falls back to data.
-            new_data = {**entry.data, **user_input}
+            new_data = {**entry.data, **convert_settings(user_input, unit, CELSIUS)}
             return self.async_update_reload_and_abort(
                 entry,
                 data=new_data,
@@ -250,7 +263,7 @@ class PelletStoveConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(
             step_id="reconfigure_switch" if switch_underlying else "reconfigure",
-            data_schema=build_options_schema(defaults),
+            data_schema=build_options_schema(defaults, unit),
         )
 
     async def async_step_reconfigure_switch(
@@ -274,8 +287,9 @@ class PelletStoveOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
         """Handle the options flow."""
+        unit = _form_temperature_unit(self)
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            return self.async_create_entry(title="", data=convert_settings(user_input, unit, CELSIUS))
 
         defaults = dict(DEFAULT_OPTIONS)
         defaults.update(self._config_entry.options or self._config_entry.data)
@@ -288,7 +302,7 @@ class PelletStoveOptionsFlow(OptionsFlow):
         )
         return self.async_show_form(
             step_id="init_switch" if switch_underlying else "init",
-            data_schema=build_options_schema(defaults),
+            data_schema=build_options_schema(defaults, unit),
         )
 
     async def async_step_init_switch(self, user_input: dict[str, Any] | None = None):

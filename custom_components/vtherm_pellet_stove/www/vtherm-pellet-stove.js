@@ -1103,19 +1103,22 @@ const In = "vtherm_pellet_stove/config/get", Un = "vtherm_pellet_stove/config/sa
 async function Hn(n, e) {
   return n.callWS({
     type: In,
+    temperature_unit: "system",
     thermostat: e ?? null
   });
 }
-async function Dn(n, e, t) {
+async function Dn(n, { thermostat: e, temperature_unit: t = "°C" }, s) {
   return n.callWS({
     type: Un,
-    thermostat: e ?? null,
-    values: t
+    temperature_unit: t,
+    thermostat: e,
+    values: s
   });
 }
 async function Fn(n, e, t) {
   return n.callWS({
     type: Ln,
+    temperature_unit: "system",
     thermostat: e,
     scope: t
   });
@@ -1408,7 +1411,7 @@ function $s() {
   return f`<p class="diagram-note">${d("diagram.none")}</p>`;
 }
 function ee(n, e, t) {
-  const s = Math.round(Math.abs(n) * 10) / 10;
+  const s = Math.round(Math.abs(n) * 1e3) / 1e3;
   return `${t ? "+" : "−"}${s} ${e}`;
 }
 function q(n) {
@@ -1679,7 +1682,7 @@ const rt = "vtherm_pellet_stove", As = "reset", ie = class ie extends P {
       try {
         const s = await Dn(
           e,
-          this._isGeneral ? void 0 : this.thermostatId,
+          this._payload,
           t
         );
         s.saved ? (this._apply(s), this._notice = { kind: "success", text: d("config.saved") }) : (this._payload = s, this._errors = s.errors);

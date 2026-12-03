@@ -121,6 +121,8 @@ Toutes les classes de ce sous-paquet sont en **Python pur** sans dépendance HA,
 
 ### Clés de configuration (`const.py`)
 
+> **TODO (French translation needed):** translate the paragraph on stored units from `documentation/en/technical_doc.md`, section “Configuration keys”.
+
 | Clé                         | Type         | Description                                                |
 | --------------------------- | ------------ | ---------------------------------------------------------- |
 | `hysteresis_on`             | float (°C)   | Seuil d'allumage en dessous de la consigne.                |

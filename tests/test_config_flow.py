@@ -59,7 +59,12 @@ def _make_hass(monkeypatch, underlying_entities, *, state="unavailable"):
         get=MagicMock(return_value=SimpleNamespace(state=state, name="Pellet VTherm"))
     )
     services = SimpleNamespace(async_call=AsyncMock())
-    return SimpleNamespace(config_entries=config_entries, states=states, services=services)
+    return SimpleNamespace(
+        config_entries=config_entries,
+        states=states,
+        services=services,
+        config=SimpleNamespace(units=SimpleNamespace(temperature_unit="°C")),
+    )
 
 
 def _make_flow(hass):
@@ -229,6 +234,7 @@ async def test_options_and_reconfigure_detect_replaced_underlying(monkeypatch):
     )
     options_flow = SimpleNamespace(
         hass=hass,
+        context={},
         _config_entry=pellet_entry,
         async_show_form=MagicMock(side_effect=lambda **kwargs: {"type": "form", **kwargs}),
         async_create_entry=MagicMock(
@@ -237,6 +243,7 @@ async def test_options_and_reconfigure_detect_replaced_underlying(monkeypatch):
     )
     reconfigure_flow = SimpleNamespace(
         hass=hass,
+        context={},
         _get_reconfigure_entry=MagicMock(return_value=pellet_entry),
         async_show_form=MagicMock(side_effect=lambda **kwargs: {"type": "form", **kwargs}),
         async_update_reload_and_abort=MagicMock(return_value={"type": "abort"}),
@@ -304,3 +311,29 @@ def test_ambiguous_or_unsupported_underlying_returns_none(
     hass = _make_hass(monkeypatch, underlying_entities)
 
     assert resolve_underlying_domain(hass, "climate.pellet_thermostat") is None
+
+
+async def test_fahrenheit_options_round_trip(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An open form keeps its displayed unit until the submitted values are stored."""
+    hass = _make_hass(monkeypatch, ["switch.pellet_stove"])
+    hass.config.units.temperature_unit = "°F"
+    flow = _make_flow(hass)
+    flow._config_entry = SimpleNamespace(data={"safety_room_temp": 25}, options={})
+
+    form = await PelletStoveOptionsFlow.async_step_init(flow)
+    schema = form["data_schema"]
+    defaults = schema({})
+    assert defaults["safety_room_temp"] == 77
+    assert defaults["hysteresis_on"] == 0.9
+    assert defaults["hysteresis_off"] == 0.54
+    selector = schema.schema["safety_room_temp"].config
+    assert (selector["min"], selector["max"], selector["unit_of_measurement"]) == (59, 104, "°F")
+    with pytest.raises(vol.Invalid):
+        schema({"safety_room_temp": 105})
+
+    hass.config.units.temperature_unit = "°C"  # The open form still shows °F.
+    submitted = schema({"safety_room_temp": 80.6, "hysteresis_on": 1.8})
+    saved = await PelletStoveOptionsFlow.async_step_init(flow, submitted)
+    assert saved["data"]["safety_room_temp"] == 27
+    assert saved["data"]["hysteresis_on"] == 1
+    assert saved["data"]["hysteresis_off"] == 0.3
