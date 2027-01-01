@@ -49,7 +49,7 @@
 - [x] 4.3 Valider le change en mode strict et examiner le diff complet ; si
   les donnees reelles du ticket sont fournies, rejouer la trace et comparer
   les resultats sans extrapoler aux autres installations.
-- [ ] 4.4 Apres la fusion de la PR #20, verifier la convergence de son
+- [x] 4.4 Apres la fusion de la PR #20, verifier la convergence de son
   traitement des unites avec les nouveaux calculs de puissance, notamment
   les seuils d'ecart, le minimum prioritaire et la pente equivalents en
   Celsius et Fahrenheit ; signaler le blocage si la PR n'est pas disponible.
