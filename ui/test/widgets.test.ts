@@ -144,6 +144,22 @@ describe("the overview widget", () => {
 });
 
 describe("the diagnostics widget", () => {
+    it("allows long labels and values to wrap within its columns", async () => {
+        const hass = createFakeHass();
+        const reason = "an_unusually_long_diagnostic_reason_without_spaces";
+        registerThermostat(hass, { last_reason: reason });
+        const widget = document.createElement(
+            "vtherm-pellet-diagnostics",
+        ) as PelletDiagnosticsWidget;
+        widget.thermostatId = THERMOSTAT_ID;
+        await render(widget, hass);
+
+        const styles = styleTextOf(widget);
+        expect(styles).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/);
+        expect(styles).toMatch(/dt,\s*dd\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+        expect(widget.shadowRoot?.textContent).toContain(reason);
+    });
+
     it("draws the state and the guard-rails the regulation published", async () => {
         const hass = createFakeHass();
         registerThermostat(hass);
