@@ -379,9 +379,21 @@ compris aux limites des seuils.
 
 #### Scenario: Pente stabilisee equivalente au seuil
 
-- **GIVEN** des historiques equivalents de 20 °C a 20.04 °C et de 68 °F a 68.072 °F sur 12 minutes, avec une consigne equivalente donnant un ecart de 0.6 °C
+- **GIVEN** des historiques equivalents de 20 °C a 20.04 °C et de 68 °F a 68.072 °F sur 12 minutes, avec une consigne de 20.64 °C ou 69.152 °F donnant un ecart final de 0.6 °C ou 1.08 °F
 - **WHEN** le handler echantillonne les historiques avant le choix de puissance
 - **THEN** les deux pentes atteignent 0.2 °C/h et les deux calculs demandent le meme index
+
+#### Scenario: Pente juste sous le seuil haut
+
+- **GIVEN** quatre niveaux, un ecart de 1.5 °C ou 2.7 °F, et des historiques equivalents dont la pente vaut 0.299 °C/h ou 0.5382 °F/h
+- **WHEN** le mapper choisit un niveau
+- **THEN** les deux representations choisissent l'index 2, la branche sous le seuil de 0.3 °C/h
+
+#### Scenario: Seuil haut de pente equivalent
+
+- **GIVEN** quatre niveaux, un ecart de 1.5 °C ou 2.7 °F, et des historiques equivalents dont la pente vaut 0.3 °C/h ou 0.54 °F/h
+- **WHEN** le mapper choisit un niveau
+- **THEN** les deux representations atteignent le seuil inclusif et choisissent l'index 3
 
 ## Observations
 

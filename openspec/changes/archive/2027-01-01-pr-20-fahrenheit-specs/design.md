@@ -27,7 +27,7 @@ Alternative ecartee : tester uniquement `PowerMapper` avec des nombres en Celsiu
 
 ### Exerciser explicitement les frontieres et la priorite
 
-La matrice couvre les ecarts de 0.3 °C, 1 °C et 2 °C, le seuil de pente de 0.2 °C/h dans la plage ou il change effectivement l'index, et un boost actif avec un depassement strict de 0.3 °C. Le cas de boost verifie a la fois la decision ON maintenue et la demande de niveau minimal. Les paires Fahrenheit utilisent les conversions exactes des memes grandeurs.
+La matrice couvre les ecarts de 0.3 °C, 1 °C et 2 °C, les seuils de pente de 0.2 °C/h et 0.3 °C/h, et un boost actif avec un depassement strict de 0.3 °C. Le cas a 0.3 °C/h utilise quatre niveaux, pour que les branches juste sous le seuil et au seuil produisent des index distincts. Le cas de boost verifie a la fois la decision ON maintenue et la demande de niveau minimal. Les paires Fahrenheit utilisent les conversions exactes des memes grandeurs.
 
 Alternative ecartee : verifier uniquement un point interieur du mapping. Cela ne detecterait pas les differences d'arrondi qui changent une branche au seuil.
 
