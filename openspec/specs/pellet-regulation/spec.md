@@ -181,6 +181,25 @@ Un calcul de maintien SHALL conserver ces dates.
 - **WHEN** un nouveau calcul maintient ON a T plus une minute
 - **THEN** `last_on_at` reste T
 
+### Requirement: Normalisation des temperatures avant regulation
+
+Avant le calcul de regulation, l'integration SHALL exprimer en Celsius la
+consigne et la temperature courante fournies dans l'unite de temperature systeme
+de Home Assistant. Les seuils absolus et d'hysteresis SHALL ainsi conserver le
+meme sens en Celsius et en Fahrenheit.
+
+#### Scenario: Decisions equivalentes sous Celsius et Fahrenheit
+
+- **GIVEN** deux mesures et consignes equivalentes, l'une exprimee en Celsius et l'autre en Fahrenheit
+- **WHEN** la regulation evalue les seuils d'allumage et d'extinction
+- **THEN** les deux calculs produisent le meme etat de chauffe et la meme raison de decision
+
+#### Scenario: Seuil de securite equivalent sous Fahrenheit
+
+- **GIVEN** une limite de securite stockee a 26 °C et Home Assistant utilise Fahrenheit
+- **WHEN** la temperature courante atteint 78.8 °F, y compris sans consigne disponible
+- **THEN** la limite de securite est atteinte et la decision logicielle demande l'arret
+
 ## Observations
 
 Avec `current_temp = None`, le decideur conserve l'etat courant, y compris
@@ -200,6 +219,7 @@ normal ; cela ne specifie pas une prise en charge fonctionnelle de `cool`,
 - [Hysteresis](../../../custom_components/vtherm_pellet_stove/pellet/hysteresis.py) : `HysteresisDecider`, `decide` et validation des proprietes.
 - [Temporisations](../../../custom_components/vtherm_pellet_stove/pellet/cycle_guard.py) : `can_turn_on`, `can_turn_off`, `seconds_until_can_turn_on`, `seconds_until_can_turn_off`.
 - [Tests du controleur](../../../tests/test_controller.py) : scenarios 1 a 6, `test_on_percent_and_calculated_on_percent_alias`, `test_calculate_positional_args_compat`.
+- [Tests Fahrenheit du handler](../../../tests/test_handler.py) : seuils d'hysteresis et securite haute sans consigne, `test_fahrenheit_hysteresis_at_default_thresholds`, `test_fahrenheit_safety_without_target_uses_system_unit`.
 - [Tests d'hysteresis](../../../tests/test_hysteresis.py) : seuils inclusifs, maintien, mesure absente et rejet des seuils negatifs a la construction.
 - [Tests des durees](../../../tests/test_cycle_guard.py) : cas avant, a et apres les limites, absence d'historique, temps restants bornes a zero.
 - L'ordre entre observation physique et temporisation, la priorite simultanee HVAC OFF/securite et la validation des setters sont etablis par lecture du code, sans test automatise distinct revendique.

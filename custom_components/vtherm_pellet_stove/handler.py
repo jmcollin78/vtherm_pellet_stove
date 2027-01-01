@@ -12,7 +12,7 @@ from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.storage import Store
 from homeassistant.util import slugify
-from homeassistant.util.unit_conversion import TemperatureConverter, TemperatureDeltaConverter
+from homeassistant.util.unit_conversion import TemperatureConverter
 from vtherm_api.log_collector import get_vtherm_logger
 
 from .const import (
@@ -579,7 +579,6 @@ class PelletRegulationHandler:
 
         target = self._thermostat.target_temperature
         current = self._thermostat.current_temperature
-        slope = self._thermostat.last_temperature_slope
         unit = self._thermostat.hass.config.units.temperature_unit
         celsius = UnitOfTemperature.CELSIUS
         if unit != celsius:
@@ -588,8 +587,6 @@ class PelletRegulationHandler:
                 target = round(TemperatureConverter.convert(target, unit, celsius), 12)
             if current is not None:
                 current = round(TemperatureConverter.convert(current, unit, celsius), 12)
-            if slope is not None:
-                slope = round(TemperatureDeltaConverter.convert(slope, unit, celsius), 12)
         slope = self._temperature_history.sample(now, current)
         hvac_mode = self._thermostat.vtherm_hvac_mode or "off"
 

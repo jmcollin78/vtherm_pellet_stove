@@ -894,16 +894,17 @@ async def test_conflicting_physical_status_blocks_automatic_ignition():
 
 
 @pytest.mark.parametrize(
-    ("unit", "target", "current", "slope"),
-    [("°C", 20.0, 19.25, 0.15), ("°F", 68.0, 66.65, 0.27)],
+    ("unit", "target", "current"),
+    [("°C", 20.0, 19.25), ("°F", 68.0, 66.65)],
 )
-async def test_control_uses_celsius_for_hysteresis_and_power(unit: str, target: float, current: float, slope: float) -> None:
+async def test_control_uses_celsius_for_hysteresis_and_power(
+    unit: str, target: float, current: float
+) -> None:
     """Equivalent readings must select the same heating state and power level."""
     thermostat = _make_thermostat(
         _make_hass(),
         target_temperature=target,
         current_temperature=current,
-        last_temperature_slope=slope,
     )
     thermostat.hass.config.units.temperature_unit = unit
     handler = PelletRegulationHandler(thermostat)
@@ -912,9 +913,155 @@ async def test_control_uses_celsius_for_hysteresis_and_power(unit: str, target: 
     await handler.control_heating(timestamp=_now())
 
     assert handler._controller.is_heating
-    # A 0.75°C deficit rising at 0.15°C/h selects the middle level.
+    # With no local history yet, the mapper uses its default level.
     assert handler._controller.current_level_index == 2
     assert handler._controller.get_debug_attributes()["temperature_unit"] == "°C"
+
+
+@pytest.mark.parametrize(
+    ("unit", "target", "current", "expected_level"),
+    [
+        ("°C", 20.0, 19.7, 2),
+        ("°F", 68.0, 67.46, 2),
+        ("°C", 20.0, 19.0, 3),
+        ("°F", 68.0, 66.2, 3),
+        ("°C", 20.0, 18.0, 4),
+        ("°F", 68.0, 64.4, 4),
+    ],
+)
+async def test_power_mapping_thresholds_are_equivalent_in_celsius_and_fahrenheit(
+    unit: str, target: float, current: float, expected_level: int
+) -> None:
+    """Equivalent setpoints select the same expected level at mapping boundaries."""
+    hass = _make_hass()
+    hass.config.units.temperature_unit = unit
+    thermostat = _make_thermostat(
+        hass, target_temperature=target, current_temperature=current
+    )
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    now = _now()
+    handler._controller.state.is_heating = True
+    handler._controller.state.last_on_at = now - timedelta(minutes=5)
+
+    await handler.control_heating(timestamp=now)
+
+    assert handler._controller.is_heating
+    assert handler._controller.current_level_index == expected_level
+
+
+@pytest.mark.parametrize(
+    ("unit", "target", "first_current", "second_current"),
+    [
+        ("°C", 20.64, 20.0, 20.04),
+        ("°F", 69.152, 68.0, 68.072),
+    ],
+)
+async def test_power_mapping_uses_equivalent_stabilized_slope_at_threshold(
+    unit: str, target: float, first_current: float, second_current: float
+) -> None:
+    """Equivalent 0.2°C/h histories reach the same inclusive slope threshold."""
+    hass = _make_hass()
+    hass.config.units.temperature_unit = unit
+    thermostat = _make_thermostat(
+        hass, target_temperature=target, current_temperature=first_current
+    )
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    now = _now()
+    handler._controller.state.is_heating = True
+    handler._controller.state.last_on_at = now - timedelta(minutes=15)
+
+    with patch.object(
+        handler._controller, "calculate", wraps=handler._controller.calculate
+    ) as calculate:
+        await handler.control_heating(timestamp=now - timedelta(minutes=12))
+        thermostat.current_temperature = second_current
+        await handler.control_heating(timestamp=now)
+
+    assert handler._controller.is_heating
+    assert calculate.call_args.kwargs["slope"] == pytest.approx(0.2)
+    assert handler._controller.current_level_index == 1
+
+
+@pytest.mark.parametrize(
+    (
+        "unit",
+        "target",
+        "first_current",
+        "second_current",
+        "expected_slope",
+        "expected_level",
+    ),
+    [
+        ("°C", 21.5, 20.0, 20.0598, 0.299, 2),
+        ("°F", 70.7, 68.0, 68.10764, 0.299, 2),
+        ("°C", 21.5, 20.0, 20.06, 0.3, 3),
+        ("°F", 70.7, 68.0, 68.108, 0.3, 3),
+    ],
+)
+async def test_power_mapping_uses_equivalent_stabilized_slope_at_03_boundary(
+    unit: str,
+    target: float,
+    first_current: float,
+    second_current: float,
+    expected_slope: float,
+    expected_level: int,
+) -> None:
+    """Four levels make the branch immediately below and at 0.3°C/h observable."""
+    entry = _make_entry(
+        {
+            CONF_POWER_CONTROL_ENABLED: True,
+            CONF_POWER_LEVELS: ["low", "medium-low", "medium-high", "high"],
+        }
+    )
+    hass = _make_hass([entry])
+    hass.config.units.temperature_unit = unit
+    thermostat = _make_thermostat(
+        hass, target_temperature=target, current_temperature=first_current
+    )
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    now = _now()
+    handler._controller.state.is_heating = True
+    handler._controller.state.last_on_at = now - timedelta(minutes=15)
+
+    with patch.object(
+        handler._controller, "calculate", wraps=handler._controller.calculate
+    ) as calculate:
+        await handler.control_heating(timestamp=now - timedelta(minutes=12))
+        thermostat.current_temperature = second_current
+        await handler.control_heating(timestamp=now)
+
+    assert calculate.call_args.kwargs["slope"] == pytest.approx(expected_slope)
+    assert handler._controller.current_level_index == expected_level
+
+
+@pytest.mark.parametrize(
+    ("unit", "target", "current"),
+    [("°C", 20.0, 20.4), ("°F", 68.0, 68.72)],
+)
+async def test_minimum_level_is_prioritized_over_boost_in_both_units(
+    unit: str, target: float, current: float
+) -> None:
+    """An equivalent overshoot keeps ON but selects minimum power during boost."""
+    hass = _make_hass()
+    hass.config.units.temperature_unit = unit
+    thermostat = _make_thermostat(
+        hass, target_temperature=target, current_temperature=current
+    )
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    now = _now()
+    handler._controller.state.is_heating = True
+    handler._controller.state.last_on_at = now - timedelta(minutes=5)
+    handler._controller.state.boost_until = now + timedelta(minutes=10)
+
+    await handler.control_heating(timestamp=now)
+
+    assert handler._controller.is_heating
+    assert handler._controller.last_reason == "locked_on"
+    assert handler._controller.current_level_index == 0
 
 
 async def test_fahrenheit_hysteresis_at_default_thresholds() -> None:

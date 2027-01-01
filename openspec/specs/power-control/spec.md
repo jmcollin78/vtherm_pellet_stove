@@ -352,6 +352,49 @@ avec l'etat courant, sans reutiliser une ancienne demande differee.
 - **WHEN** le handler est retire avant l'echeance
 - **THEN** aucune commande differee n'est envoyee par cet ancien handler
 
+### Requirement: Equivalence Celsius et Fahrenheit du pilotage de puissance
+
+Le calcul de puissance SHALL utiliser des ecarts en °C et une pente stabilisee
+en °C/h. Des mesures et historiques equivalents exprimes en Celsius ou en
+Fahrenheit SHALL produire le meme index de niveau et la meme priorite, y
+compris aux limites des seuils.
+
+#### Scenario: Limites des seuils d'ecart equivalentes
+
+- **GIVEN** cinq niveaux et des mesures equivalentes donnant des ecarts de 0.3 °C, 1 °C et 2 °C en Celsius ou en Fahrenheit
+- **WHEN** le mapper choisit un niveau pour chaque ecart avec une pente inferieure a ses seuils
+- **THEN** chaque paire Celsius/Fahrenheit produit le meme index, y compris a l'egalite des seuils
+
+#### Scenario: Limite de pente equivalente
+
+- **GIVEN** cinq niveaux, un ecart de 0.6 °C ou 1.08 °F, et des historiques equivalents dont la pente vaut 0.2 °C/h ou 0.36 °F/h
+- **WHEN** le mapper choisit un niveau
+- **THEN** chaque representation atteint le seuil de pente et produit le meme index
+
+#### Scenario: Niveau minimal prioritaire au boost
+
+- **GIVEN** une chauffe maintenue ON, un boost actif, et une temperature superieure a la consigne de 0.4 °C ou 0.72 °F
+- **WHEN** le controleur choisit le niveau de puissance a partir de mesures equivalentes Celsius ou Fahrenheit
+- **THEN** les deux calculs conservent la decision ON et demandent le niveau minimal au lieu du niveau de boost
+
+#### Scenario: Pente stabilisee equivalente au seuil
+
+- **GIVEN** des historiques equivalents de 20 °C a 20.04 °C et de 68 °F a 68.072 °F sur 12 minutes, avec une consigne de 20.64 °C ou 69.152 °F donnant un ecart final de 0.6 °C ou 1.08 °F
+- **WHEN** le handler echantillonne les historiques avant le choix de puissance
+- **THEN** les deux pentes atteignent 0.2 °C/h et les deux calculs demandent le meme index
+
+#### Scenario: Pente juste sous le seuil haut
+
+- **GIVEN** quatre niveaux, un ecart de 1.5 °C ou 2.7 °F, et des historiques equivalents dont la pente vaut 0.299 °C/h ou 0.5382 °F/h
+- **WHEN** le mapper choisit un niveau
+- **THEN** les deux representations choisissent l'index 2, la branche sous le seuil de 0.3 °C/h
+
+#### Scenario: Seuil haut de pente equivalent
+
+- **GIVEN** quatre niveaux, un ecart de 1.5 °C ou 2.7 °F, et des historiques equivalents dont la pente vaut 0.3 °C/h ou 0.54 °F/h
+- **WHEN** le mapper choisit un niveau
+- **THEN** les deux representations atteignent le seuil inclusif et choisissent l'index 3
+
 ## Observations
 
 La desactivation du boost ne supprime pas en elle-meme l'ancienne date
@@ -373,4 +416,5 @@ dans [l'observation O-04](../../observations.md).
 - [Tests de mapping](../../../tests/test_power_mapper.py) : table, pente absente, bornage de valeur, deux niveaux, `test_empty_power_levels_raises`.
 - [Tests du controleur](../../../tests/test_controller.py) : scenarios 8 et 9 ; l'expiration exactement a l'echeance est etablie par lecture de `is_boosting`.
 - [Tests du handler](../../../tests/test_handler.py) : application de puissance, non-repetition, `test_duration_only_options_update_does_not_reapply_power_level`, `test_changed_effective_power_value_is_reapplied`.
+- [Tests d'equivalence Fahrenheit](../../../tests/test_handler.py) : `test_power_mapping_thresholds_are_equivalent_in_celsius_and_fahrenheit`, `test_power_mapping_uses_equivalent_stabilized_slope_at_threshold`, `test_minimum_level_is_prioritized_over_boost_in_both_units` ; [tests de pente](../../../tests/test_temperature_history.py) : historique stabilise.
 - Le boost desactive, le declenchement pendant OFF, le premier calcul sans boost, la validation du setter de niveaux et l'envoi `preset_mode` sont etablis par lecture du code ; aucun test automatise distinct n'est revendique pour ces cas.

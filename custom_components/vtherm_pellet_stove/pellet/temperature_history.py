@@ -30,4 +30,4 @@ class TemperatureHistory:
         elapsed = (now - first_time).total_seconds()
         if elapsed < 600:
             return None
-        return (temperature - first_temp) * 3600 / elapsed
+        return round((temperature - first_temp) * 3600 / elapsed, 12)

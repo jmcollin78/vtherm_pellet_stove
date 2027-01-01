@@ -16,9 +16,11 @@ from custom_components.vtherm_pellet_stove.config_flow import (
     build_target_schema,
 )
 from custom_components.vtherm_pellet_stove.const import (
+    CONF_HYSTERESIS_OFF,
     CONF_HYSTERESIS_ON,
     CONF_MIN_ON_DURATION_MIN,
     CONF_POWER_MIN_LEVEL_INTERVAL_MIN,
+    CONF_SAFETY_ROOM_TEMP,
     CONF_TARGET_VTHERM,
     DEFAULT_OPTIONS,
     DOMAIN,
@@ -367,3 +369,82 @@ async def test_fahrenheit_options_round_trip(monkeypatch: pytest.MonkeyPatch) ->
     assert saved["data"]["safety_room_temp"] == 27
     assert saved["data"]["hysteresis_on"] == 1
     assert saved["data"]["hysteresis_off"] == 0.3
+
+
+async def test_fahrenheit_global_defaults_round_trip(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Global defaults entered in Fahrenheit are stored as Celsius."""
+    hass = _make_hass(monkeypatch, ["switch.pellet_stove"])
+    hass.config.units.temperature_unit = "°F"
+    flow = _make_flow(hass)
+
+    form = await PelletStoveConfigFlow.async_step_global(flow)
+    schema = form["data_schema"]
+    defaults = schema({})
+    assert defaults[CONF_SAFETY_ROOM_TEMP] == 78.8
+    assert defaults[CONF_HYSTERESIS_ON] == 0.9
+    assert defaults[CONF_HYSTERESIS_OFF] == 0.54
+
+    submitted = schema(
+        {
+            CONF_SAFETY_ROOM_TEMP: 80.6,
+            CONF_HYSTERESIS_ON: 1.8,
+            CONF_HYSTERESIS_OFF: 3.6,
+        }
+    )
+    hass.config.units.temperature_unit = "°C"
+    result = await PelletStoveConfigFlow.async_step_global(flow, submitted)
+
+    assert result["data"][CONF_SAFETY_ROOM_TEMP] == 27
+    assert result["data"][CONF_HYSTERESIS_ON] == 1
+    assert result["data"][CONF_HYSTERESIS_OFF] == 2
+
+
+async def test_fahrenheit_reconfigure_round_trip(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reconfiguration keeps the form unit and stores changed values in Celsius."""
+    hass = _make_hass(monkeypatch, ["switch.pellet_stove"])
+    hass.config.units.temperature_unit = "°F"
+    entry = SimpleNamespace(
+        data={
+            CONF_TARGET_VTHERM: "vt-entry",
+            CONF_SAFETY_ROOM_TEMP: 25.0,
+            CONF_HYSTERESIS_ON: 0.5,
+            CONF_HYSTERESIS_OFF: 1.0,
+        },
+        options={},
+    )
+    flow = SimpleNamespace(
+        hass=hass,
+        context={},
+        _get_reconfigure_entry=MagicMock(return_value=entry),
+        async_show_form=MagicMock(
+            side_effect=lambda **kwargs: {"type": "form", **kwargs}
+        ),
+        async_update_reload_and_abort=MagicMock(return_value={"type": "abort"}),
+    )
+
+    form = await PelletStoveConfigFlow.async_step_reconfigure(flow)
+    schema = form["data_schema"]
+    defaults = schema({})
+    assert defaults[CONF_SAFETY_ROOM_TEMP] == 77
+    assert defaults[CONF_HYSTERESIS_ON] == 0.9
+    assert defaults[CONF_HYSTERESIS_OFF] == 1.8
+
+    submitted = schema(
+        {
+            CONF_SAFETY_ROOM_TEMP: 80.6,
+            CONF_HYSTERESIS_ON: 1.8,
+            CONF_HYSTERESIS_OFF: 3.6,
+        }
+    )
+    hass.config.units.temperature_unit = "°C"
+    await PelletStoveConfigFlow.async_step_reconfigure(flow, submitted)
+
+    updated_data = flow.async_update_reload_and_abort.call_args.kwargs["data"]
+    assert updated_data[CONF_TARGET_VTHERM] == "vt-entry"
+    assert updated_data[CONF_SAFETY_ROOM_TEMP] == 27
+    assert updated_data[CONF_HYSTERESIS_ON] == 1
+    assert updated_data[CONF_HYSTERESIS_OFF] == 2
