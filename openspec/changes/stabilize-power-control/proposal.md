@@ -46,3 +46,7 @@ jour les guides FR/EN et les specifications correspondantes. Il ne modifie ni
 la source du capteur VTherm, ni le choix ON/OFF, ni les garanties materielles.
 Les donnees du ticket ne sont pas jointes au depot : leur rejeu depend de leur
 obtention ; les chiffres rapportes restent une observation et non une garantie.
+La compatibilite Fahrenheit et la normalisation des temperatures relevent de
+la PR [#20](https://github.com/jmcollin78/vtherm_pellet_stove/pull/20), hors
+du perimetre de ce change. Leur integration avec la stabilisation sera verifiee
+apres la fusion de cette PR.

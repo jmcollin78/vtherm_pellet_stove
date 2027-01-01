@@ -134,7 +134,8 @@ All classes in this sub-package are **pure Python** with no HA dependency, enabl
 | `power_control_enabled`     | bool         | Enable fan/preset level control.                |
 | `power_control_attribute`   | enum         | `fan_mode` or `preset_mode`.                    |
 | `power_levels`              | list[str]    | Ordered level values (weakest → strongest).     |
-| `power_default_level_index` | int          | Default level index when slope is unknown.      |
+| `power_default_level_index` | int          | Default level index when room temperature is unavailable. |
+| `power_min_level_interval_min` | int (min) | Minimum interval between attempts, 0–120, default 10. |
 | `power_boost_enabled`       | bool         | Enable setpoint-rise boost.                     |
 | `power_boost_duration_min`  | int (min)    | Boost duration.                                 |
 
@@ -307,13 +308,18 @@ Implemented in `PowerMapper.choose_level_index(delta_t, slope)`:
 | +0.3 .. +1.0                 | < +0.2         | median                       |
 | +0.3 .. +1.0                 | ≥ +0.2         | lower median                 |
 | −0.3 .. +0.3                 | any            | first (min)                  |
-| < −0.3                       | any            | `None` (stove is OFF anyway) |
+| < −0.3                       | any            | first (min)                  |
 
-Anti-spam: `_apply_power_level` compares `current_level_index` with `_last_applied_level_index` and skips the service call if unchanged.
+`TemperatureHistory` samples current readings at each control, including deferred controls, retaining 15 minutes. A slope needs samples at least 10 minutes apart; otherwise the mapper uses zero. Repeated readings do not prove a sensor update. The history starts empty after restart.
+Thresholds assume Celsius inputs; Fahrenheit equivalence has not yet been verified.
+
+`PowerStabilizer` tracks requested levels, attempts and accepted values by target and attribute. The minimum interval applies to both directions, including minimum and boost; a real setpoint change releases it, and OFF is independent. A deferred callback recalculates under the control lock. Failures are logged and retries spaced; unchanged accepted values are not resent. A service acceptance is not physical confirmation.
+
+The Store persists command targets, accepted values, attempt time and setpoint. Restart resumes the remaining interval when valid; a different setpoint releases it. A changed target list, attribute or levels invalidates accepted values without resetting the interval. Older state without a power history remains valid.
 
 ### Boost
 
-`BoostManager.maybe_trigger` fires when `new_target − previous_target ≥ 0.5 °C`. It sets `state.boost_until = now + timedelta(minutes=power_boost_duration_min)`. While `boost_until > now`, `_compute_level_index` returns the last index (maximum level).
+`BoostManager.maybe_trigger` fires when `new_target − previous_target ≥ 0.5 °C`. It sets `state.boost_until = now + timedelta(minutes=power_boost_duration_min)`. During boost the maximum is requested, except when room temperature is strictly more than 0.3 °C above the target, where minimum takes priority. The interval can defer either request.
 
 With a `switch` underlying, neither `PowerMapper` nor `BoostManager` is enabled. A restored level and boost deadline remain in persisted state, but no level is applicable and the boost is inactive in runtime calculations; ON/OFF transition timestamps and their guard deadlines remain intact.
 

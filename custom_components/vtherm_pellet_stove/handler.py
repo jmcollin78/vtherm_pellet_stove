@@ -27,6 +27,7 @@ from .const import (
     CONF_POWER_CONTROL_ENABLED,
     CONF_POWER_DEFAULT_LEVEL_INDEX,
     CONF_POWER_LEVELS,
+    CONF_POWER_MIN_LEVEL_INTERVAL_MIN,
     CONF_SAFETY_ROOM_TEMP,
     CONF_TARGET_VTHERM,
     DATA_DEBUG_SENSORS_PREFIX,
@@ -40,6 +41,8 @@ from .const import (
     STORAGE_VERSION,
 )
 from .pellet.controller import HVAC_MODE_OFF, PelletRegulationController
+from .pellet.power_stabilizer import PowerStabilizer
+from .pellet.temperature_history import TemperatureHistory
 from .sensor import PelletDebugSensor
 
 if TYPE_CHECKING:
@@ -131,8 +134,11 @@ class PelletRegulationHandler:
         self._store: Store | None = None
         self._opts: dict[str, Any] = dict(DEFAULT_OPTIONS)
         self._last_applied_level_index: int | None = None
+        self._power_stabilizer = PowerStabilizer()
+        self._power_timer: asyncio.TimerHandle | None = None
         self._debug_sensor: PelletDebugSensor | None = None
         self._last_energy_at: datetime | None = None
+        self._temperature_history = TemperatureHistory()
         self._control_lock = asyncio.Lock()
         self._reset_lock = asyncio.Lock()
         self._resetting = False
@@ -241,13 +247,17 @@ class PelletRegulationHandler:
                 != bool(options[CONF_POWER_CONTROL_ENABLED])
                 or previous_power_attribute
                 != options.get(CONF_POWER_CONTROL_ATTRIBUTE, "fan_mode")
+                or previous_options.get(CONF_POWER_LEVELS)
+                != options.get(CONF_POWER_LEVELS)
                 or previous_level_index != self._controller.current_level_index
                 or previous_level_value != self._controller.current_level_value
             )
             if power_configuration_changed:
                 self._last_applied_level_index = None
+                self._power_stabilizer.commands.clear()
+                self._cancel_power_timer()
             if self._debug_sensor is not None:
-                self._debug_sensor.update_from_controller(self._controller)
+                self._update_debug_sensor()
             control_succeeded = False
             try:
                 if self._scheduler is not None:
@@ -309,6 +319,20 @@ class PelletRegulationHandler:
                 tolerate_invalid_dates=is_switch,
                 now=datetime.now(timezone.utc),
             )
+            power_state = data.get("power_control")
+            if isinstance(power_state, dict):
+                try:
+                    self._power_stabilizer.restore_state(
+                        power_state, datetime.now(timezone.utc)
+                    )
+                    if power_state.get("configuration") != self._power_configuration():
+                        self._power_stabilizer.commands.clear()
+                except ValueError:
+                    _LOGGER.warning(
+                        "%s - Invalid stored power command history",
+                        self._thermostat.name,
+                    )
+                    self._power_stabilizer = PowerStabilizer()
             _LOGGER.debug(
                 "%s - async_added_to_hass: restored state is_heating=%s reason=%s",
                 self._thermostat.name,
@@ -341,7 +365,7 @@ class PelletRegulationHandler:
             sensor = PelletDebugSensor(self._thermostat)
             domain_data[sensor_key] = sensor
         self._debug_sensor = sensor
-        sensor.update_from_controller(self._controller)
+        self._update_debug_sensor()
         callback = domain_data.get(DATA_SENSOR_ADD_CB)
         registered = domain_data.setdefault(DATA_SENSOR_REGISTERED, set())
         uid = self._thermostat.unique_id or DOMAIN
@@ -442,12 +466,15 @@ class PelletRegulationHandler:
                             translation_domain=DOMAIN, translation_key="reset_not_off"
                         )
                     self._controller.reset()
+                    self._temperature_history = TemperatureHistory()
+                    self._cancel_power_timer()
+                    self._power_stabilizer = PowerStabilizer()
                     self._last_applied_level_index = None
                     self._last_energy_at = None
                     self._thermostat.update_custom_attributes()
                     self._thermostat.async_write_ha_state()
                     if self._debug_sensor is not None:
-                        self._debug_sensor.update_from_controller(self._controller)
+                        self._update_debug_sensor()
                     try:
                         await self._store.async_save(self._controller.save_state())
                     except (HomeAssistantError, OSError) as err:
@@ -461,6 +488,7 @@ class PelletRegulationHandler:
     def remove(self) -> None:
         """Persist current state and release resources."""
         self._removed = True
+        self._cancel_power_timer()
         handlers = self._thermostat.hass.data.get(DOMAIN, {}).get(DATA_HANDLERS, {})
         if handlers.get(self._thermostat.unique_id) is self:
             handlers.pop(self._thermostat.unique_id)
@@ -504,7 +532,7 @@ class PelletRegulationHandler:
             if handlers.get(self._thermostat.unique_id) not in (None, self):
                 return
             if self._store is not None and self._controller is not None:
-                await self._store.async_save(self._controller.save_state())
+                await self._store.async_save(self._save_state())
 
     async def control_heating(
         self,
@@ -549,10 +577,11 @@ class PelletRegulationHandler:
 
         target = self._thermostat.target_temperature
         current = self._thermostat.current_temperature
-        slope = self._thermostat.last_temperature_slope
+        slope = self._temperature_history.sample(now, current)
         hvac_mode = self._thermostat.vtherm_hvac_mode or "off"
 
         if target is None:
+            self._cancel_power_timer()
             if (
                 current is not None
                 and current >= self._controller.safety_room_temp
@@ -574,6 +603,8 @@ class PelletRegulationHandler:
                 self._thermostat.name,
             )
             return
+
+        self._power_stabilizer.update_target(target)
 
         # 1. Compute on_percent via the pellet controller.
         was_heating = self._controller.is_heating
@@ -693,8 +724,9 @@ class PelletRegulationHandler:
                 "%s - control_heating: power control active while heating, applying level",
                 self._thermostat.name,
             )
-            await self._apply_power_level()
+            await self._apply_power_level(now)
         else:
+            self._cancel_power_timer()
             _LOGGER.debug(
                 "%s - control_heating: power level application skipped "
                 "(enabled=%s is_heating=%s)",
@@ -804,9 +836,43 @@ class PelletRegulationHandler:
         self._thermostat.update_custom_attributes()
         self._thermostat.async_write_ha_state()
         if self._store is not None:
-            await self._store.async_save(self._controller.save_state())
+            await self._store.async_save(self._save_state())
         if self._debug_sensor is not None:
-            self._debug_sensor.update_from_controller(self._controller, now)
+            self._update_debug_sensor(now)
+
+    def _update_debug_sensor(self, now: datetime | None = None) -> None:
+        if self._debug_sensor is None or self._controller is None:
+            return
+        attribute = self._opts.get(CONF_POWER_CONTROL_ATTRIBUTE, "fan_mode")
+        targets = [
+            entity_id
+            for entity_id in self._thermostat.entry_infos.get(_CONF_UNDERLYING_LIST) or []
+            if entity_id.startswith("climate.")
+        ]
+        commands = {
+            entity_id: self._power_stabilizer.commands[(entity_id, attribute)]
+            for entity_id in targets
+            if (entity_id, attribute) in self._power_stabilizer.commands
+        }
+        self._debug_sensor.update_from_controller(
+            self._controller, now, power_commands=commands,
+            power_target_count=len(targets),
+        )
+
+    def _save_state(self) -> dict:
+        assert self._controller is not None
+        power_state = self._power_stabilizer.save_state()
+        power_state["configuration"] = self._power_configuration()
+        return {
+            **self._controller.save_state(),
+            "power_control": power_state,
+        }
+
+    def _power_configuration(self) -> dict:
+        return {
+            "attribute": self._opts[CONF_POWER_CONTROL_ATTRIBUTE],
+            "levels": list(self._opts[CONF_POWER_LEVELS]),
+        }
 
     async def on_state_changed(self, changed: bool = True) -> None:
         """React to a thermostat state change."""
@@ -837,7 +903,23 @@ class PelletRegulationHandler:
     # Internal helpers
     # ------------------------------------------------------------------
 
-    async def _apply_power_level(self) -> None:
+    def _cancel_power_timer(self) -> None:
+        if self._power_timer is not None:
+            self._power_timer.cancel()
+            self._power_timer = None
+
+    def _schedule_power_timer(self, now: datetime, due: datetime) -> None:
+        self._cancel_power_timer()
+
+        def recheck() -> None:
+            self._power_timer = None
+            if not self._removed:
+                self._thermostat.hass.async_create_task(self.control_heating())
+
+        delay = max(0.0, (due - now).total_seconds())
+        self._power_timer = asyncio.get_running_loop().call_later(delay, recheck)
+
+    async def _apply_power_level(self, now: datetime | None = None) -> None:
         """Apply the current power level to the underlying climate entities.
 
         Skipped when the level has not changed since the last call (anti-spam).
@@ -851,22 +933,38 @@ class PelletRegulationHandler:
         level_value = self._controller.current_level_value
 
         if level_value is None:
+            self._cancel_power_timer()
             _LOGGER.debug("%s - _apply_power_level: skipped (no level value)", self._thermostat.name)
             return
-
-        if level_index == self._last_applied_level_index:
-            _LOGGER.debug(
-                "%s - _apply_power_level: skipped (unchanged level index=%s)",
-                self._thermostat.name,
-                level_index,
-            )
-            return  # Already at the correct level — no service call needed.
 
         attribute = self._opts.get(CONF_POWER_CONTROL_ATTRIBUTE, "fan_mode")
         underlying_list = self._thermostat.entry_infos.get(_CONF_UNDERLYING_LIST) or []
         climate_entities = [
             eid for eid in underlying_list if eid.startswith("climate.")
         ]
+
+        if self._power_stabilizer.update_targets(climate_entities):
+            self._cancel_power_timer()
+
+        if not climate_entities:
+            self._cancel_power_timer()
+            _LOGGER.warning("%s - No climate target for power control", self._thermostat.name)
+            return
+
+        pending = self._power_stabilizer.pending(climate_entities, attribute, level_value)
+        if not pending:
+            self._cancel_power_timer()
+            return
+
+        now = now or datetime.now(timezone.utc)
+        due = self._power_stabilizer.due_at(
+            int(self._opts[CONF_POWER_MIN_LEVEL_INTERVAL_MIN])
+        )
+        if due is not None and now < due:
+            self._schedule_power_timer(now, due)
+            return
+        self._cancel_power_timer()
+        self._power_stabilizer.last_attempt = now
 
         _LOGGER.debug(
             "%s - _apply_power_level: applying %s=%s to %s entities",
@@ -876,7 +974,7 @@ class PelletRegulationHandler:
             len(climate_entities),
         )
 
-        for entity_id in climate_entities:
+        for entity_id in pending:
             try:
                 await self._thermostat.hass.services.async_call(
                     "climate",
@@ -891,6 +989,9 @@ class PelletRegulationHandler:
                     level_value,
                     entity_id,
                 )
+                self._power_stabilizer.commands[(entity_id, attribute)] = (
+                    level_value, level_index
+                )
             except Exception as exc:  # pylint: disable=broad-except
                 _LOGGER.warning(
                     "%s - _apply_power_level: failed to set %s=%s on %s: %s",
@@ -901,7 +1002,14 @@ class PelletRegulationHandler:
                     exc,
                 )
 
-        self._last_applied_level_index = level_index
+        if not self._power_stabilizer.pending(climate_entities, attribute, level_value):
+            self._last_applied_level_index = level_index
+        else:
+            due = self._power_stabilizer.due_at(
+                int(self._opts[CONF_POWER_MIN_LEVEL_INTERVAL_MIN])
+            )
+            if due is not None and due > now:
+                self._schedule_power_timer(now, due)
         _LOGGER.debug(
             "%s - _apply_power_level: completed (last_applied_level_index=%s)",
             self._thermostat.name,

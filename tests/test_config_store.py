@@ -14,6 +14,7 @@ from custom_components.vtherm_pellet_stove.config_store import (
 from custom_components.vtherm_pellet_stove.const import (
     CONF_HYSTERESIS_ON,
     CONF_MIN_ON_DURATION_MIN,
+    CONF_POWER_MIN_LEVEL_INTERVAL_MIN,
     CONF_TARGET_VTHERM,
     DEFAULT_OPTIONS,
     DOMAIN,
@@ -26,6 +27,15 @@ from custom_components.vtherm_pellet_stove.const import (
 )
 
 UID = "vt-uid-1"
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(0, {}), (120, {}), (-1, ERR_OUT_OF_RANGE), (121, ERR_OUT_OF_RANGE), (0.5, ERR_INVALID_TYPE)],
+)
+def test_power_interval_validation(value, expected):
+    errors = validate_values({CONF_POWER_MIN_LEVEL_INTERVAL_MIN: value})
+    assert errors == ({} if expected == {} else {CONF_POWER_MIN_LEVEL_INTERVAL_MIN: expected})
 
 
 def _entry(hass, *, target: str | None, data: dict, unique_id: str) -> ConfigEntry:
@@ -134,6 +144,17 @@ def test_entry_options_win_over_entry_data(hass):
         state=ConfigEntryState.LOADED,
     )
     assert resolve_effective(hass, UID).values[CONF_HYSTERESIS_ON] == 2.5
+
+
+def test_existing_entries_default_power_interval_per_scope(hass):
+    global_entry = _entry(hass, target=None, data={}, unique_id=DOMAIN)
+    dedicated = _entry(hass, target=UID, data={}, unique_id=f"{DOMAIN}-{UID}")
+    assert resolve_effective(hass, UID).values[CONF_POWER_MIN_LEVEL_INTERVAL_MIN] == 10
+    assert resolve_effective(hass, "other").values[CONF_POWER_MIN_LEVEL_INTERVAL_MIN] == 10
+    config_store.apply_values(hass, global_entry, {CONF_POWER_MIN_LEVEL_INTERVAL_MIN: 120})
+    config_store.apply_values(hass, dedicated, {CONF_POWER_MIN_LEVEL_INTERVAL_MIN: 0})
+    assert resolve_effective(hass, UID).values[CONF_POWER_MIN_LEVEL_INTERVAL_MIN] == 0
+    assert resolve_effective(hass, "other").values[CONF_POWER_MIN_LEVEL_INTERVAL_MIN] == 120
 
 
 # ---------------------------------------------------------------------------

@@ -257,7 +257,7 @@ If a value falls outside the allowed range, the integration refuses **the whole 
 
 A field whose value has no effect with the settings shown is **greyed**. Today this concerns two settings:
 
-- **Power level control**: while **Enable power level control** is off, the five settings that depend on it — attribute, levels, default level, boost and boost duration — are greyed, because the regulation builds no level at all in that state.
+- **Power level control**: while **Enable power level control** is off, the interval remains visible but greyed; the attribute, levels, default level and boost settings are hidden.
 - **Boost after a setpoint increase**: while **Enable boost after setpoint increase** is off, the **Boost duration** field is greyed, because the regulation builds no boost and therefore never reads that duration.
 
 The switches themselves always stay active, otherwise the setting they drive could never be turned back on.
@@ -311,11 +311,17 @@ Accepted breaking change, worth knowing: **the displayed name of the sensor chan
 | `power_control_enabled`     | `true`                  | Enable/disable the power level control feature.                          |
 | `power_control_attribute`   | `fan_mode`              | HA climate attribute used to set the level: `fan_mode` or `preset_mode`. |
 | `power_levels`              | `["1","2","3","4","5"]` | Ordered list of level values (weakest → strongest).                      |
-| `power_default_level_index` | `2`                     | Default index when the temperature slope is unknown.                     |
+| `power_default_level_index` | `2`                     | Default index when the room temperature is unavailable.                 |
+| `power_min_level_interval_min` | `10 min`             | Minimum time between level command attempts, 0–120 minutes; 0 disables it. |
 | `power_boost_enabled`       | `true`                  | Enable a temporary boost to maximum after a setpoint increase.           |
 | `power_boost_duration_min`  | `15 min`                | Duration of the boost phase.                                             |
 
 Power control and boost apply only to a `climate` underlying. For a dry-contact `switch`, they are automatically inhibited at runtime without changing the configured settings. Diagnostics describe the regulator's software state, not measured power, flame or successful shutdown.
+
+The slope uses readings at each control over a 15-minute window and requires at least 10 minutes between the oldest and newest readings; otherwise it is treated as zero. Repeated readings are not proof that the sensor has refreshed, and the window starts empty after restart.
+The thresholds described here assume Celsius inputs; Fahrenheit equivalence has not yet been verified.
+
+The interval applies to increases and decreases, including a minimum or boosted level; OFF is not delayed. An actual setpoint change releases the interval. When the room is more than 0.3 °C above the target, minimum power takes precedence over boost while heating remains requested. A deferred command is recalculated at its deadline. The remaining interval and last service results are restored after restart when available; failed attempts are also spaced. A service acceptance does not confirm the physical level.
 
 ---
 

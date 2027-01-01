@@ -65,6 +65,7 @@ export const FIELD_GROUPS: readonly FieldGroup[] = [
             "power_control_attribute",
             "power_levels",
             "power_default_level_index",
+            "power_min_level_interval_min",
             "power_boost_enabled",
             "power_boost_duration_min",
         ],
@@ -100,6 +101,7 @@ export const POWER_DEPENDENT_KEYS: readonly ConfigKey[] = [
     "power_control_attribute",
     "power_levels",
     "power_default_level_index",
+    "power_min_level_interval_min",
     "power_boost_enabled",
     "power_boost_duration_min",
 ];
@@ -263,6 +265,7 @@ export function isFieldHidden(
 ): boolean {
     return (
         POWER_DEPENDENT_KEYS.includes(key) &&
+        key !== "power_min_level_interval_min" &&
         values[POWER_CONTROL_KEY] === false
     );
 }

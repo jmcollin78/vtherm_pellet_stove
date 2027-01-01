@@ -27,6 +27,7 @@ from custom_components.vtherm_pellet_stove.const import (
     CONF_HYSTERESIS_ON,
     CONF_MAX_ON_PERCENT,
     CONF_MIN_ON_DURATION_MIN,
+    CONF_POWER_MIN_LEVEL_INTERVAL_MIN,
     CONF_TARGET_VTHERM,
     DEFAULT_OPTIONS,
     DOMAIN,
@@ -143,6 +144,30 @@ async def test_get_returns_the_field_table_to_draw(ws):
     assert duration["kind"] == "integer"
     assert (duration["min"], duration["max"], duration["step"]) == (0, 240, 1)
     assert duration["unit"] == "min"
+
+
+@pytest.mark.parametrize("value", [0, 120])
+async def test_power_interval_websocket_accepts_bounds(ws, global_entry, value):
+    fields = {field["key"]: field for field in (await _get(ws))["result"]["fields"]}
+    interval = fields[CONF_POWER_MIN_LEVEL_INTERVAL_MIN]
+    assert (interval["kind"], interval["min"], interval["max"], interval["step"]) == (
+        "integer", 0, 120, 1
+    )
+    result = (await _save(ws, {CONF_POWER_MIN_LEVEL_INTERVAL_MIN: value}))["result"]
+    assert result["saved"] is True
+    assert result["values"][CONF_POWER_MIN_LEVEL_INTERVAL_MIN] == value
+    assert global_entry.data[CONF_POWER_MIN_LEVEL_INTERVAL_MIN] == value
+
+
+@pytest.mark.parametrize("value", [-1, 121, 1.5, True])
+async def test_power_interval_websocket_rejects_invalid_batch(ws, global_entry, value):
+    before = dict(global_entry.data)
+    result = (
+        await _save(ws, {CONF_POWER_MIN_LEVEL_INTERVAL_MIN: value, CONF_HYSTERESIS_ON: 2})
+    )["result"]
+    assert result["saved"] is False
+    assert CONF_POWER_MIN_LEVEL_INTERVAL_MIN in result["errors"]
+    assert dict(global_entry.data) == before
 
 
 async def test_get_prefers_the_dedicated_entry(hass, ws, global_entry):

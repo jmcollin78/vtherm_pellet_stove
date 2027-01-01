@@ -18,8 +18,7 @@ conserve deja l'etat logiciel par thermostat.
   comme deja commandee.
 - Rendre l'echeance independante de la frequence de publication du capteur et
   reprendre le delai apres un redemarrage lorsque son repere est disponible.
-- Garder Celsius et Fahrenheit equivalents pour les ecarts et pentes du
-  pilotage, sans convertir un intervalle comme une temperature absolue.
+- Calculer les ecarts et la pente du pilotage en °C et °C/h.
 
 **Non-Goals:**
 
@@ -29,6 +28,7 @@ conserve deja l'etat logiciel par thermostat.
   un nouveau service ou refondre tous les calculs de temperature du plugin.
 - Garantir un nombre de changements horaire dans tous les cas : les changements
   de consigne peuvent volontairement remettre le delai a zero.
+- Implementer la normalisation Fahrenheit, traitee separement par la PR #20.
 
 ## Decisions
 
@@ -81,19 +81,24 @@ restent, elles, independantes du pilotage de puissance.
 
 ### Historique et pente
 
-Une fenetre locale bornee de 15 minutes conserve des observations valides
-horodatees, y compris les valeurs identiques a des instants distincts. La pente
-est calculee entre les observations la plus ancienne et la plus recente de la
-fenetre, si au moins 10 minutes les separent. Une observation ancienne est
-retiree ; sans paire eligible, la pente est absente et le mapping utilise zero.
+Une fenetre locale bornee de 15 minutes conserve les lectures de temperature
+valides echantillonnees et horodatees a chaque controle, y compris les valeurs
+identiques a des instants distincts et les controles differes sans nouvelle
+mesure. La pente est calculee entre les echantillons le plus ancien et le plus
+recent de la fenetre, si au moins 10 minutes les separent. Un echantillon ancien
+est retire ; sans paire eligible, la pente est absente et le mapping utilise zero.
 Les horodatages egaux ou retrogrades et les valeurs non finies ne doivent pas
 produire de division invalide ou de pente inventee.
 
-Le handler normalise les valeurs absolues necessaires au calcul de puissance
-en Celsius, puis calcule les ecarts en °C et la pente en °C/h. L'historique
-est vide au demarrage et n'est pas persiste. Les seuils de regulation ON/OFF
-hors pilotage de puissance ne sont pas modifies. Une unite non prise en charge
-doit etre signalee sans fabriquer de conversion.
+Un echantillon est une lecture de la valeur courante, pas la preuve d'une
+nouvelle mesure du capteur. Des controles sans mise a jour peuvent prolonger
+une valeur identique dans l'historique et influencer la pente.
+
+Le calcul de puissance utilise des temperatures en Celsius, des ecarts en °C
+et une pente en °C/h. La normalisation des entrees releve de la PR #20 et
+n'est pas implementee dans ce change. L'historique est vide au demarrage et
+n'est pas persiste. Les seuils de regulation ON/OFF hors pilotage de puissance
+ne sont pas modifies.
 
 Alternative ecartee : la pente VTherm point par point est trop sensible a la
 quantification. Une moyenne externe du capteur influerait aussi sur la decision
@@ -119,12 +124,15 @@ notifications de reglages conservent leurs regles existantes.
 - [Retard de changement de puissance] → Documenter le delai et son exception
   sur modification de consigne ; le changement OFF n'est jamais differe.
 - [Historique insuffisant ou capteur fige] → Pente nulle sans paire exploitable ;
-  aucune garantie de qualite de la mesure. L'historique est borne en temps.
+  les lectures repetees peuvent masquer l'absence de nouvelles mesures et
+  aucune garantie de qualite de la mesure n'est fournie. L'historique est borne
+  en temps.
 - [Absence de confirmation ou erreur partielle] → Distinguer demande, tentative
   et resultat de service, journaliser les echecs et ne pas promettre l'etat
   materiel ; les tentatives sont espacees.
-- [Cas multiparametres ou unite inhabituelle] → Tester les bornes °C/°F,
-  les unites non prises en charge et les conversions d'intervalles.
+- [Convergence avec la PR #20] → Preserver son traitement des unites et
+  verifier les nouveaux calculs de puissance en °C et °F apres sa fusion ;
+  avant celle-ci, la compatibilite Fahrenheit n'est pas garantie par ce change.
 - [Donnees originales du ticket indisponibles] → Tester des traces synthetiques
   deterministes ; ne revendiquer le resultat du rejeu reel qu'apres obtention
   des mesures. Une trace synthetique sans changement de consigne et avec

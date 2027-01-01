@@ -29,12 +29,6 @@ le dernier index lors de sa conversion en valeur.
 - **WHEN** `delta_t = 0.3 °C`
 - **THEN** le mapper choisit l'index 2 et non l'index minimum
 
-#### Scenario: Ecart equivalent en Fahrenheit
-
-- **GIVEN** une consigne de 68 °F, une temperature de 67.46 °F et une pente de 0 °F/h
-- **WHEN** le pilotage calcule l'ecart
-- **THEN** il applique la meme tranche que pour 20 °C et 19.7 °C
-
 ### Requirement: Niveau de repli sans changement de la decision ON
 
 Si le controleur a decide ON et que la temperature est absente, il SHALL
@@ -60,12 +54,6 @@ reste soumise au delai entre changements de niveau.
 - **GIVEN** une chauffe ON avec boost actif et une consigne de 20 °C
 - **WHEN** la temperature est de 20.4 °C
 - **THEN** le niveau demande est le niveau minimal, sans annuler la decision ON
-
-#### Scenario: Seuil equivalent en Fahrenheit
-
-- **GIVEN** une chauffe ON avec boost actif et une consigne de 68 °F
-- **WHEN** la temperature est de 68.72 °F
-- **THEN** le niveau demande est le niveau minimal
 
 ### Requirement: Declenchement et expiration du boost
 
@@ -207,27 +195,29 @@ commande de niveau, le delai SHALL repartir de cette commande.
 
 ### Requirement: Pente de temperature stabilisee
 
-Le pilotage SHALL calculer sa pente depuis ses temperatures recentes dans une
-fenetre de 15 minutes, avec au moins 10 minutes entre les deux mesures retenues.
-Il SHALL utiliser la difference des temperatures divisee par le temps ecoule
-en heures et ne SHALL pas utiliser la pente instantanee VTherm.
+Le pilotage SHALL echantillonner la temperature valide a chaque controle,
+meme differe et sans nouvelle mesure. Sa pente SHALL utiliser l'ecart des
+temperatures divise par le temps en heures, entre deux echantillons espaces
+d'au moins 10 minutes dans une fenetre de 15 minutes. Il SHALL ne pas utiliser
+la pente instantanee VTherm. Une lecture ne prouve pas une nouvelle mesure.
 
 #### Scenario: Historique suffisant
 
 - **GIVEN** une temperature de 20 °C il y a 12 minutes et de 20.1 °C maintenant
-- **WHEN** ces mesures sont retenues dans la fenetre
+- **WHEN** ces echantillons sont retenus dans la fenetre
 - **THEN** la pente est de 0.5 °C/h
 
 #### Scenario: Historique insuffisant ou expire
 
-- **WHEN** aucune paire de mesures valides de la fenetre n'est espacee d'au moins 10 minutes
+- **WHEN** aucune paire d'echantillons valides de la fenetre n'est espacee d'au moins 10 minutes
 - **THEN** la pente est indisponible et le mapping utilise une pente nulle
 
-#### Scenario: Mesures Fahrenheit equivalentes
+#### Scenario: Controle sans nouvelle mesure
 
-- **GIVEN** une temperature de 68 °F il y a 12 minutes et de 68.18 °F maintenant
-- **WHEN** ces mesures sont retenues dans la fenetre
-- **THEN** la pente utilisee pour le mapping est de 0.5 °C/h
+- **GIVEN** une temperature courante de 20 °C echantillonnee a T
+- **WHEN** un controle differe lit toujours 20 °C a T plus 10 minutes sans nouvelle mesure du capteur
+- **THEN** cette lecture constitue un nouvel echantillon et la pente calculee vaut 0 °C/h
+- **AND** le pilotage ne considere pas cette lecture comme la preuve d'une nouvelle mesure
 
 ### Requirement: Priorite des arrets et cycle de vie du delai
 

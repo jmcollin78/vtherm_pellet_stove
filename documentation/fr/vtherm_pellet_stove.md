@@ -257,7 +257,7 @@ Si une valeur sort de la plage autorisée, l'intégration refuse **tout le lot**
 
 Un champ dont la valeur n'a aucun effet avec les réglages affichés est **grisé**. Aujourd'hui cela concerne deux réglages :
 
-- Le **pilotage du niveau de puissance** : tant que **Activer le pilotage du niveau** est sur arrêt, les cinq réglages qui en dépendent — attribut, niveaux, niveau par défaut, boost et durée du boost — sont grisés, parce que la régulation ne construit alors aucun niveau.
+- Le **pilotage du niveau de puissance** : tant que **Activer le pilotage du niveau** est sur arrêt, le délai reste visible mais grisé ; les réglages d'attribut, niveaux, niveau par défaut et boost sont masqués.
 - Le **boost après hausse de consigne** : tant que **Activer le boost après hausse de consigne** est sur arrêt, le champ **Durée du boost** est grisé, parce que la régulation ne construit aucun boost et ne lit donc jamais cette durée.
 
 Les interrupteurs eux-mêmes restent toujours actifs, sans quoi le réglage qu'ils commandent ne pourrait plus être réactivé.
@@ -311,11 +311,17 @@ Rupture assumée, à connaître : **le nom affiché du capteur change** (il dér
 | `power_control_enabled`     | `true`                  | Active/désactive le pilotage du niveau de puissance.                |
 | `power_control_attribute`   | `fan_mode`              | Attribut HA utilisé : `fan_mode` ou `preset_mode`.                  |
 | `power_levels`              | `["1","2","3","4","5"]` | Liste ordonnée des niveaux (du plus faible au plus fort).           |
-| `power_default_level_index` | `2`                     | Index par défaut quand la pente de température est inconnue.        |
+| `power_default_level_index` | `2`                     | Index par défaut lorsque la température ambiante est indisponible.   |
+| `power_min_level_interval_min` | `10 min`             | Délai minimal entre tentatives de commande, de 0 à 120 minutes ; 0 le désactive. |
 | `power_boost_enabled`       | `true`                  | Active un boost temporaire au maximum après une hausse de consigne. |
 | `power_boost_duration_min`  | `15 min`                | Durée de la phase de boost.                                         |
 
 Le pilotage de puissance et le boost ne s'appliquent qu'avec un sous-jacent `climate`. Pour un contact sec `switch`, ils sont automatiquement neutralisés à l'exécution sans modifier les réglages configurés. Le diagnostic décrit l'état logiciel du régulateur, pas une mesure de puissance, de flamme ou d'extinction réelle.
+
+La pente utilise les lectures à chaque contrôle sur une fenêtre de 15 minutes et nécessite au moins 10 minutes entre les lectures la plus ancienne et la plus récente ; sinon, elle est considérée nulle. Des lectures répétées ne prouvent pas que le capteur s'est actualisé et la fenêtre est vide au redémarrage.
+Les seuils décrits ici supposent des entrées en Celsius ; leur équivalence en Fahrenheit n'a pas encore été vérifiée.
+
+Le délai s'applique aux hausses comme aux baisses, y compris au niveau minimum ou au boost ; il ne retarde pas OFF. Une modification effective de consigne libère le délai. Lorsque la température ambiante dépasse la consigne de plus de 0,3 °C, la puissance minimale prime sur le boost tant que la chauffe reste demandée. Une commande différée est recalculée à son échéance. Le délai restant et les derniers résultats de service sont restaurés au redémarrage lorsqu'ils sont disponibles ; les tentatives en échec sont également espacées. L'acceptation d'un service ne confirme pas le niveau physique.
 
 ---
 
