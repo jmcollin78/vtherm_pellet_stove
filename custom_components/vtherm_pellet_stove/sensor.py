@@ -166,6 +166,9 @@ class PelletDebugSensor(SensorEntity):
         self,
         controller: "PelletRegulationController",
         now: datetime | None = None,
+        *,
+        power_commands: dict[str, tuple[str, int | None]] | None = None,
+        power_target_count: int = 0,
     ) -> None:
         """Met à jour l'état du capteur à partir du contrôleur.
 
@@ -176,6 +179,23 @@ class PelletDebugSensor(SensorEntity):
             now = datetime.now(timezone.utc)
 
         attrs = controller.get_debug_attributes(now)
+        attrs["requested_level"] = attrs["current_level"]
+        attrs["requested_level_index"] = attrs["current_level_index"]
+        commands = power_commands or {}
+        accepted = list(commands.values())
+        common = (
+            accepted[0]
+            if accepted
+            and len(accepted) == power_target_count
+            and all(item == accepted[0] for item in accepted)
+            else None
+        )
+        attrs["current_level"] = common[0] if common else None
+        attrs["current_level_index"] = common[1] if common else None
+        attrs["power_commands"] = {
+            entity_id: {"value": value, "index": index}
+            for entity_id, (value, index) in commands.items()
+        }
         self._phase = attrs.get("phase", "unknown")
         self._attributes = attrs
 

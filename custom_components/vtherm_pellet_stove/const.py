@@ -81,6 +81,9 @@ CONF_POWER_BOOST_ENABLED = "power_boost_enabled"
 #: Duration of the boost phase (minutes).
 CONF_POWER_BOOST_DURATION_MIN = "power_boost_duration_min"
 
+#: Minimum interval between power-level command attempts (minutes).
+CONF_POWER_MIN_LEVEL_INTERVAL_MIN = "power_min_level_interval_min"
+
 # ---------------------------------------------------------------------------
 # Default option values
 # ---------------------------------------------------------------------------
@@ -101,6 +104,7 @@ DEFAULT_POWER_LEVELS: list[str] = ["1", "2", "3", "4", "5"]
 DEFAULT_POWER_DEFAULT_LEVEL_INDEX: int = 2
 DEFAULT_POWER_BOOST_ENABLED: bool = True
 DEFAULT_POWER_BOOST_DURATION_MIN: int = 15
+DEFAULT_POWER_MIN_LEVEL_INTERVAL_MIN: int = 10
 
 DEFAULT_OPTIONS: dict = {
     CONF_HYSTERESIS_ON: DEFAULT_HYSTERESIS_ON,
@@ -117,6 +121,7 @@ DEFAULT_OPTIONS: dict = {
     CONF_POWER_DEFAULT_LEVEL_INDEX: DEFAULT_POWER_DEFAULT_LEVEL_INDEX,
     CONF_POWER_BOOST_ENABLED: DEFAULT_POWER_BOOST_ENABLED,
     CONF_POWER_BOOST_DURATION_MIN: DEFAULT_POWER_BOOST_DURATION_MIN,
+    CONF_POWER_MIN_LEVEL_INTERVAL_MIN: DEFAULT_POWER_MIN_LEVEL_INTERVAL_MIN,
 }
 
 # ---------------------------------------------------------------------------
@@ -237,6 +242,7 @@ CONFIG_FIELDS: tuple[ConfigField, ...] = (
     ConfigField(CONF_POWER_DEFAULT_LEVEL_INDEX, "integer", 0, 10, 1),
     ConfigField(CONF_POWER_BOOST_ENABLED, "boolean"),
     ConfigField(CONF_POWER_BOOST_DURATION_MIN, "integer", 0, 120, 1, "min"),
+    ConfigField(CONF_POWER_MIN_LEVEL_INTERVAL_MIN, "integer", 0, 120, 1, "min"),
 )
 
 #: The option fields by config key.

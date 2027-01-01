@@ -21,7 +21,7 @@ configuration :
 +---------------------------+-------------+--------------------+
 | -0.3 .. +0.3              | n'importe   | premier (min)      |
 +---------------------------+-------------+--------------------+
-| < -0.3                    | n'importe   | None (poêle OFF)   |
+| < -0.3                    | n'importe   | premier (min)      |
 +---------------------------+-------------+--------------------+
 
 Le niveau effectif est ``power_levels[index]``.
@@ -99,8 +99,7 @@ class PowerMapper:
         Returns
         -------
         int | None
-            Index dans ``power_levels``, ou ``None`` si le poêle devrait être
-            éteint (``delta_t < −0.3``).
+            Index dans ``power_levels``, ou ``None`` si l'écart est invalide.
         """
         n = len(self._power_levels)
         # Indices dérivés de la longueur de la liste
@@ -129,7 +128,9 @@ class PowerMapper:
         if -0.3 <= delta_t < 0.3:
             return idx_min
 
-        # delta_t < -0.3 : poêle doit être OFF
+        if delta_t < -0.3:
+            return idx_min
+
         return None
 
     def level_value(self, index: int) -> str:

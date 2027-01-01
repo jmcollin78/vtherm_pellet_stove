@@ -125,7 +125,11 @@
                     "power_control_attribute": "Power level attribute (fan_mode / preset_mode)",
                     "power_default_level_index": "Default power level index",
                     "power_boost_enabled": "Enable boost after setpoint increase",
-                    "power_boost_duration_min": "Boost duration (minutes)"
+                    "power_boost_duration_min": "Boost duration (minutes)",
+                    "power_min_level_interval_min": "Minimum interval between power changes (minutes; 0 disables)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "A setpoint change releases the delay. Zero disables the delay."
                 }
             },
             "thermostat": {
@@ -144,7 +148,11 @@
                     "power_control_attribute": "Power level attribute (fan_mode / preset_mode)",
                     "power_default_level_index": "Default power level index",
                     "power_boost_enabled": "Enable boost after setpoint increase",
-                    "power_boost_duration_min": "Boost duration (minutes)"
+                    "power_boost_duration_min": "Boost duration (minutes)",
+                    "power_min_level_interval_min": "Minimum interval between power changes (minutes; 0 disables)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "A setpoint change releases the delay. Zero disables the delay."
                 }
             },
             "thermostat_options": {
@@ -162,7 +170,11 @@
                     "power_control_attribute": "Power level attribute (fan_mode / preset_mode)",
                     "power_default_level_index": "Default power level index",
                     "power_boost_enabled": "Enable boost after setpoint increase",
-                    "power_boost_duration_min": "Boost duration (minutes)"
+                    "power_boost_duration_min": "Boost duration (minutes)",
+                    "power_min_level_interval_min": "Minimum interval between power changes (minutes; 0 disables)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "A setpoint change releases the delay. Zero disables the delay."
                 }
             },
             "thermostat_options_switch": {
@@ -181,7 +193,11 @@
                     "power_control_attribute": "Power level attribute (fan_mode / preset_mode)",
                     "power_default_level_index": "Default power level index",
                     "power_boost_enabled": "Enable boost after setpoint increase",
-                    "power_boost_duration_min": "Boost duration (minutes)"
+                    "power_boost_duration_min": "Boost duration (minutes)",
+                    "power_min_level_interval_min": "Minimum interval between power changes (minutes; 0 disables)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "A setpoint change releases the delay. Zero disables the delay."
                 }
             },
             "reconfigure": {
@@ -200,7 +216,11 @@
                     "power_control_attribute": "Power level attribute (fan_mode / preset_mode)",
                     "power_default_level_index": "Default power level index",
                     "power_boost_enabled": "Enable boost after setpoint increase",
-                    "power_boost_duration_min": "Boost duration (minutes)"
+                    "power_boost_duration_min": "Boost duration (minutes)",
+                    "power_min_level_interval_min": "Minimum interval between power changes (minutes; 0 disables)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "A setpoint change releases the delay. Zero disables the delay."
                 }
             },
             "reconfigure_switch": {
@@ -219,7 +239,11 @@
                     "power_control_attribute": "Power level attribute (fan_mode / preset_mode)",
                     "power_default_level_index": "Default power level index",
                     "power_boost_enabled": "Enable boost after setpoint increase",
-                    "power_boost_duration_min": "Boost duration (minutes)"
+                    "power_boost_duration_min": "Boost duration (minutes)",
+                    "power_min_level_interval_min": "Minimum interval between power changes (minutes; 0 disables)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "A setpoint change releases the delay. Zero disables the delay."
                 }
             }
         },
@@ -249,7 +273,11 @@
                     "power_control_attribute": "Power level attribute (fan_mode / preset_mode)",
                     "power_default_level_index": "Default power level index",
                     "power_boost_enabled": "Enable boost after setpoint increase",
-                    "power_boost_duration_min": "Boost duration (minutes)"
+                    "power_boost_duration_min": "Boost duration (minutes)",
+                    "power_min_level_interval_min": "Minimum interval between power changes (minutes; 0 disables)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "A setpoint change releases the delay. Zero disables the delay."
                 }
             },
             "init_switch": {
@@ -268,7 +296,11 @@
                     "power_control_attribute": "Power level attribute (fan_mode / preset_mode)",
                     "power_default_level_index": "Default power level index",
                     "power_boost_enabled": "Enable boost after setpoint increase",
-                    "power_boost_duration_min": "Boost duration (minutes)"
+                    "power_boost_duration_min": "Boost duration (minutes)",
+                    "power_min_level_interval_min": "Minimum interval between power changes (minutes; 0 disables)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "A setpoint change releases the delay. Zero disables the delay."
                 }
             }
         }

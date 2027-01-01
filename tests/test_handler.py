@@ -32,6 +32,7 @@ from custom_components.vtherm_pellet_stove.const import (
     CONF_POWER_CONTROL_ENABLED,
     CONF_POWER_BOOST_ENABLED,
     CONF_POWER_LEVELS,
+    CONF_POWER_MIN_LEVEL_INTERVAL_MIN,
     CONF_SAFETY_ROOM_TEMP,
     CONF_TARGET_VTHERM,
     DATA_DEBUG_SENSORS_PREFIX,
@@ -166,6 +167,444 @@ def _mock_store(handler: PelletRegulationHandler, load_data: dict | None = None)
     handler._store.async_load = AsyncMock(return_value=load_data)
     handler._store.async_save = AsyncMock()
     return handler._store
+
+
+async def test_control_uses_local_samples_instead_of_vtherm_slope():
+    hass = _make_hass()
+    thermostat = _make_thermostat(
+        hass, current_temperature=19.3, last_temperature_slope=-1.0
+    )
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+
+    with patch.object(
+        handler._controller, "calculate", wraps=handler._controller.calculate
+    ) as calculate:
+        await handler.control_heating(timestamp=_now())
+        assert calculate.call_args.kwargs["slope"] is None
+
+        await handler.control_heating(timestamp=_now() + timedelta(minutes=10))
+        assert calculate.call_args.kwargs["slope"] == 0
+
+        thermostat.current_temperature = 19.4
+        await handler.control_heating(timestamp=_now() + timedelta(minutes=12))
+        assert calculate.call_args.kwargs["slope"] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(("initial", "requested"), [(2, 4), (2, 0)])
+async def test_power_interval_applies_in_both_directions(initial, requested):
+    entry = _make_entry({CONF_POWER_CONTROL_ENABLED: True})
+    hass = _make_hass([entry])
+    handler = PelletRegulationHandler(_make_thermostat(hass))
+    handler.init_algorithm()
+    handler._controller.state.current_level_index = initial
+    await handler._apply_power_level(_now())
+    hass.services.async_call.reset_mock()
+
+    handler._controller.state.current_level_index = requested
+    await handler._apply_power_level(_now() + timedelta(minutes=9, seconds=59))
+    hass.services.async_call.assert_not_awaited()
+    assert handler._power_timer is not None
+    await handler._apply_power_level(_now() + timedelta(minutes=10))
+    hass.services.async_call.assert_awaited_once()
+    assert handler._power_timer is None
+
+
+async def test_setpoint_change_releases_interval_without_command():
+    entry = _make_entry({CONF_POWER_CONTROL_ENABLED: True})
+    hass = _make_hass([entry])
+    handler = PelletRegulationHandler(_make_thermostat(hass))
+    handler.init_algorithm()
+    handler._controller.state.current_level_index = 2
+    handler._power_stabilizer.update_target(20)
+    await handler._apply_power_level(_now())
+    hass.services.async_call.reset_mock()
+    handler._power_stabilizer.update_target(20)
+    handler._controller.state.current_level_index = 1
+    await handler._apply_power_level(_now() + timedelta(minutes=1))
+    hass.services.async_call.assert_not_awaited()
+    handler._controller.state.current_level_index = 2
+    handler._power_stabilizer.update_target(20.1)
+    await handler._apply_power_level(_now() + timedelta(minutes=2))
+    hass.services.async_call.assert_not_awaited()
+    handler._controller.state.current_level_index = 1
+    await handler._apply_power_level(_now() + timedelta(minutes=3))
+    hass.services.async_call.assert_awaited_once()
+
+
+async def test_zero_power_interval_disables_delay():
+    entry = _make_entry({
+        CONF_POWER_CONTROL_ENABLED: True,
+        CONF_POWER_MIN_LEVEL_INTERVAL_MIN: 0,
+    })
+    hass = _make_hass([entry])
+    handler = PelletRegulationHandler(_make_thermostat(hass))
+    handler.init_algorithm()
+    handler._controller.state.current_level_index = 2
+    await handler._apply_power_level(_now())
+    handler._controller.state.current_level_index = 4
+    await handler._apply_power_level(_now() + timedelta(seconds=1))
+    assert hass.services.async_call.await_count == 2
+    assert handler._power_timer is None
+
+
+async def test_debug_sensor_distinguishes_requested_and_commanded_level():
+    entry = _make_entry({CONF_POWER_CONTROL_ENABLED: True})
+    hass = _make_hass([entry])
+    handler = PelletRegulationHandler(_make_thermostat(hass))
+    handler.init_algorithm()
+    handler.attach_debug_sensor()
+    handler._controller.state.current_level_index = 2
+    await handler._apply_power_level(_now())
+    handler._controller.state.current_level_index = 4
+    await handler._apply_power_level(_now() + timedelta(minutes=1))
+    handler._update_debug_sensor(_now() + timedelta(minutes=1))
+    attrs = handler._debug_sensor.extra_state_attributes
+    assert attrs["requested_level_index"] == 4
+    assert attrs["current_level_index"] == 2
+    handler._cancel_power_timer()
+
+
+async def test_setpoint_boost_and_minimum_follow_interval():
+    entry = _make_entry({CONF_POWER_CONTROL_ENABLED: True})
+    hass = _make_hass([entry])
+    thermostat = _make_thermostat(hass, current_temperature=19.5)
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+
+    await handler.control_heating(timestamp=_now())
+    assert handler._controller.current_level_index == 2
+    thermostat.target_temperature = 20.5
+    await handler.control_heating(timestamp=_now() + timedelta(minutes=1))
+    assert handler._controller.current_level_index == 4
+    assert hass.services.async_call.await_args.args[2]["fan_mode"] == "5"
+
+    thermostat.current_temperature = 20.9
+    await handler.control_heating(timestamp=_now() + timedelta(minutes=2))
+    assert handler._controller.current_level_index == 0
+    assert hass.services.async_call.await_count == 2
+    await handler.control_heating(timestamp=_now() + timedelta(minutes=11))
+    assert hass.services.async_call.await_args.args[2]["fan_mode"] == "1"
+
+
+async def test_deferred_callback_recalculates_under_lock():
+    hass = _make_hass()
+    thermostat = _make_thermostat(hass, current_temperature=19.5)
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    now = datetime.now(timezone.utc)
+    await handler.control_heating(timestamp=now)
+    thermostat.current_temperature = 19.8
+    await handler.control_heating(timestamp=now + timedelta(seconds=1))
+    assert handler._power_timer is not None
+    hass.services.async_call.reset_mock()
+
+    completed = asyncio.Event()
+    hass.services.async_call.side_effect = lambda *_args, **_kwargs: completed.set()
+    hass.async_create_task = asyncio.create_task
+    handler._power_stabilizer.last_attempt = now - timedelta(minutes=10)
+    thermostat.current_temperature = 19.0
+    async with handler._control_lock:
+        handler._schedule_power_timer(now, now)
+        await asyncio.sleep(0.01)
+        hass.services.async_call.assert_not_awaited()
+    await asyncio.wait_for(completed.wait(), timeout=1)
+    assert hass.services.async_call.await_args.args[2]["fan_mode"] == "4"
+
+
+async def test_off_cancels_pending_power_and_on_respects_interval():
+    entry = _make_entry({
+        CONF_MIN_ON_DURATION_MIN: 0,
+        CONF_MIN_OFF_DURATION_MIN: 0,
+        CONF_COOLDOWN_DURATION_MIN: 0,
+    })
+    hass = _make_hass([entry])
+    thermostat = _make_thermostat(hass, current_temperature=19.5)
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    await handler.control_heating(timestamp=_now())
+    thermostat.current_temperature = 19.8
+    await handler.control_heating(timestamp=_now() + timedelta(minutes=1))
+    assert handler._power_timer is not None
+    thermostat.vtherm_hvac_mode = "off"
+    await handler.control_heating(timestamp=_now() + timedelta(minutes=2))
+    assert handler._power_timer is None
+    assert not handler._controller.is_heating
+    thermostat.vtherm_hvac_mode = "heat"
+    thermostat.current_temperature = 19.4
+    await handler.control_heating(timestamp=_now() + timedelta(minutes=3))
+    thermostat.current_temperature = 19.8
+    await handler.control_heating(timestamp=_now() + timedelta(minutes=4))
+    assert handler._controller.is_heating
+    assert handler._power_timer is not None
+    assert hass.services.async_call.await_count == 1
+    handler._cancel_power_timer()
+
+
+async def test_changed_power_targets_invalidate_old_commands_but_keep_deadline():
+    hass = _make_hass()
+    thermostat = _make_thermostat(hass)
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    handler._controller.state.current_level_index = 2
+    await handler._apply_power_level(_now())
+    thermostat.entry_infos["underlying_entity_ids"] = ["climate.other"]
+    await handler._apply_power_level(_now() + timedelta(minutes=1))
+    assert hass.services.async_call.await_count == 1
+    thermostat.entry_infos["underlying_entity_ids"] = ["climate.pellet_stove"]
+    await handler._apply_power_level(_now() + timedelta(minutes=2))
+    assert hass.services.async_call.await_count == 1
+    await handler._apply_power_level(_now() + timedelta(minutes=10))
+    assert hass.services.async_call.await_count == 2
+
+
+async def test_interval_option_change_recalculates_pending_deadline():
+    entry = _make_entry({})
+    hass = _make_hass([entry])
+    thermostat = _make_thermostat(hass, current_temperature=19.5)
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    handler.on_scheduler_ready(_make_scheduler())
+    now = datetime.now(timezone.utc)
+    await handler.control_heating(timestamp=now - timedelta(minutes=6))
+    thermostat.current_temperature = 19.8
+    await handler.control_heating(timestamp=now - timedelta(minutes=5))
+    assert handler._power_timer is not None
+    previous_on_at = handler._controller.state.last_on_at
+    entry.options = {CONF_POWER_MIN_LEVEL_INTERVAL_MIN: 5}
+    await handler.async_update_options()
+    assert hass.services.async_call.await_count == 2
+    assert hass.services.async_call.await_args.args[2]["fan_mode"] == "1"
+    assert handler._controller.state.last_on_at == previous_on_at
+    assert handler._power_timer is None
+
+
+async def test_noisy_temperature_limits_changes_to_six_per_hour():
+    hass = _make_hass()
+    thermostat = _make_thermostat(hass, current_temperature=19.6)
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    start = _now()
+    handler._controller.state.is_heating = True
+    commands = []
+    for step in range(241):
+        now = start + timedelta(seconds=30 * step)
+        thermostat.current_temperature = 19.6 if (step // 20) % 2 == 0 else 19.8
+        previous_count = hass.services.async_call.await_count
+        await handler.control_heating(timestamp=now)
+        if hass.services.async_call.await_count > previous_count:
+            commands.append((now, hass.services.async_call.await_args.args[2]["fan_mode"]))
+    assert len({value for _, value in commands}) > 1
+    assert all(
+        later[0] - earlier[0] >= timedelta(minutes=10)
+        for earlier, later in zip(commands, commands[1:])
+    )
+    for step in range(121):
+        window_start = start + timedelta(seconds=30 * step)
+        changes = [
+            timestamp for timestamp, _ in commands[1:]
+            if window_start <= timestamp < window_start + timedelta(hours=1)
+        ]
+        assert len(changes) <= 6
+
+
+async def test_disabling_power_or_removing_handler_cancels_pending_timer():
+    entry = _make_entry({})
+    hass = _make_hass([entry])
+    thermostat = _make_thermostat(hass, current_temperature=19.5)
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    handler.on_scheduler_ready(_make_scheduler())
+    await handler.control_heating(timestamp=_now())
+    thermostat.current_temperature = 19.8
+    await handler.control_heating(timestamp=_now() + timedelta(minutes=1))
+    first_timer = handler._power_timer
+    entry.options = {CONF_POWER_CONTROL_ENABLED: False}
+    await handler.async_update_options()
+    assert first_timer.cancelled()
+    assert handler._power_timer is None
+
+    entry.options = {}
+    await handler.async_update_options()
+    # Force a remaining interval independently of wall-clock test execution.
+    handler._power_stabilizer.last_attempt = datetime.now(timezone.utc)
+    handler._controller.state.current_level_index = 4
+    await handler._apply_power_level(datetime.now(timezone.utc))
+    second_timer = handler._power_timer
+    assert second_timer is not None
+    handler.remove()
+    assert second_timer.cancelled()
+    assert handler._power_timer is None
+    await handler.control_heating()
+
+
+async def test_no_power_target_does_not_record_attempt(caplog):
+    hass = _make_hass()
+    thermostat = _make_thermostat(hass)
+    thermostat.entry_infos["underlying_entity_ids"] = []
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    handler._controller.state.current_level_index = 2
+    with caplog.at_level(logging.WARNING):
+        await handler._apply_power_level(_now())
+    hass.services.async_call.assert_not_awaited()
+    assert handler._power_stabilizer.last_attempt is None
+    assert not handler._power_stabilizer.commands
+    assert "No climate target" in caplog.text
+
+
+async def test_partial_power_failure_retries_only_failed_target(caplog):
+    entry = _make_entry({CONF_POWER_CONTROL_ENABLED: True})
+    hass = _make_hass([entry])
+    thermostat = _make_thermostat(
+        hass, underlying_list=["climate.first", "climate.second"]
+    )
+    handler = PelletRegulationHandler(thermostat)
+    handler.init_algorithm()
+    handler.attach_debug_sensor()
+    handler._controller.state.current_level_index = 2
+    hass.services.async_call.side_effect = [None, HomeAssistantError("failure"), None]
+    with caplog.at_level(logging.WARNING):
+        await handler._apply_power_level(_now())
+    assert "failure" in caplog.text
+    handler._update_debug_sensor(_now())
+    attrs = handler._debug_sensor.extra_state_attributes
+    assert attrs["current_level"] is None
+    assert attrs["power_commands"] == {"climate.first": {"value": "3", "index": 2}}
+    assert handler._power_stabilizer.pending(
+        ["climate.first", "climate.second"], "fan_mode", "3"
+    ) == ["climate.second"]
+    await handler._apply_power_level(_now() + timedelta(minutes=9))
+    assert hass.services.async_call.await_count == 2
+    await handler._apply_power_level(_now() + timedelta(minutes=10))
+    assert hass.services.async_call.await_count == 3
+    assert hass.services.async_call.await_args.args[2]["entity_id"] == "climate.second"
+    await handler._apply_power_level(_now() + timedelta(minutes=20))
+    assert hass.services.async_call.await_count == 3
+
+
+@pytest.mark.parametrize("changed_target", [False, True])
+async def test_power_interval_restored_after_restart(changed_target):
+    entry = _make_entry({CONF_POWER_CONTROL_ENABLED: True})
+    hass = _make_hass([entry])
+    thermostat = _make_thermostat(hass)
+    first = PelletRegulationHandler(thermostat)
+    first.init_algorithm()
+    now = datetime.now(timezone.utc)
+    first._power_stabilizer.update_target(20)
+    first._controller.state.current_level_index = 2
+    await first._apply_power_level(now - timedelta(minutes=2))
+    snapshot = first._save_state()
+    hass.services.async_call.reset_mock()
+
+    restarted = PelletRegulationHandler(thermostat)
+    restarted.init_algorithm()
+    _mock_store(restarted, snapshot)
+    await restarted.async_added_to_hass()
+    restarted._power_stabilizer.update_target(21 if changed_target else 20)
+    restarted._controller.state.current_level_index = 1
+    await restarted._apply_power_level(now)
+    if changed_target:
+        hass.services.async_call.assert_awaited_once()
+    else:
+        hass.services.async_call.assert_not_awaited()
+        await restarted._apply_power_level(now + timedelta(minutes=8))
+        hass.services.async_call.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "changed_options",
+    [
+        {CONF_POWER_LEVELS: ["1", "2", "3", "4", "high"]},
+        {CONF_POWER_CONTROL_ATTRIBUTE: "new_power"},
+    ],
+)
+async def test_restart_preserves_interval_with_changed_configuration(changed_options):
+    entry = _make_entry({})
+    hass = _make_hass([entry])
+    thermostat = _make_thermostat(hass)
+    first = PelletRegulationHandler(thermostat)
+    first.init_algorithm()
+    now = datetime.now(timezone.utc)
+    first._power_stabilizer.update_target(20)
+    first._controller.state.current_level_index = 2
+    await first._apply_power_level(now - timedelta(minutes=2))
+    snapshot = first._save_state()
+    hass.services.async_call.reset_mock()
+    entry.options = changed_options
+
+    restarted = PelletRegulationHandler(thermostat)
+    restarted.init_algorithm()
+    _mock_store(restarted, snapshot)
+    await restarted.async_added_to_hass()
+    assert not restarted._power_stabilizer.commands
+    restarted._controller.state.current_level_index = 2
+    await restarted._apply_power_level(now)
+    hass.services.async_call.assert_not_awaited()
+    await restarted._apply_power_level(now + timedelta(minutes=8))
+    hass.services.async_call.assert_awaited_once()
+
+
+async def test_restart_after_interval_allows_changed_level():
+    hass = _make_hass()
+    thermostat = _make_thermostat(hass)
+    first = PelletRegulationHandler(thermostat)
+    first.init_algorithm()
+    now = datetime.now(timezone.utc)
+    first._power_stabilizer.update_target(20)
+    first._controller.state.current_level_index = 2
+    await first._apply_power_level(now - timedelta(minutes=12))
+    snapshot = first._save_state()
+    hass.services.async_call.reset_mock()
+    restarted = PelletRegulationHandler(thermostat)
+    restarted.init_algorithm()
+    _mock_store(restarted, snapshot)
+    await restarted.async_added_to_hass()
+    restarted._controller.state.current_level_index = 1
+    await restarted._apply_power_level(now)
+    hass.services.async_call.assert_awaited_once()
+
+
+@pytest.mark.parametrize("invalid_target", [float("nan"), float("inf")])
+async def test_invalid_stored_power_setpoint_is_rejected(invalid_target, caplog):
+    hass = _make_hass()
+    handler = PelletRegulationHandler(_make_thermostat(hass))
+    handler.init_algorithm()
+    state = handler._save_state()
+    state["power_control"]["target"] = invalid_target
+    _mock_store(handler, state)
+    with caplog.at_level(logging.WARNING):
+        await handler.async_added_to_hass()
+    assert "Invalid stored power command history" in caplog.text
+    assert handler._power_stabilizer.target is None
+
+
+async def test_old_state_without_power_history_does_not_invent_delay():
+    hass = _make_hass()
+    handler = PelletRegulationHandler(_make_thermostat(hass))
+    handler.init_algorithm()
+    old_state = handler._controller.save_state()
+    old_state["last_off_at"] = _now().isoformat()
+    _mock_store(handler, old_state)
+    await handler.async_added_to_hass()
+    assert handler._power_stabilizer.last_attempt is None
+    assert handler._controller.state.last_off_at == _now()
+    handler._controller.state.current_level_index = 2
+    await handler._apply_power_level(datetime.now(timezone.utc))
+    hass.services.async_call.assert_awaited_once()
+
+
+async def test_replaced_handler_cannot_save_old_power_history():
+    hass = _make_hass()
+    thermostat = _make_thermostat(hass)
+    old = PelletRegulationHandler(thermostat)
+    old.init_algorithm()
+    new = PelletRegulationHandler(thermostat)
+    new.init_algorithm()
+    hass.data.setdefault(DOMAIN, {})[DATA_HANDLERS] = {thermostat.unique_id: new}
+    old._power_stabilizer.last_attempt = _now()
+    await old._async_save_removed_state()
+    old._store.async_save.assert_not_awaited()
 
 
 async def test_reset_stops_before_clearing_and_saves():
@@ -855,12 +1294,14 @@ class TestScenario7OptionsUpdate:
         handler._controller.state.is_heating = True
         handler._controller.state.current_level_index = 2
 
-        await handler._apply_power_level()
+        await handler._apply_power_level(_now())
         hass.services.async_call.reset_mock()
         entry.options = {CONF_POWER_LEVELS: ["1", "2", "high", "4", "5"]}
 
         assert await handler.async_update_options()
-        await handler._apply_power_level()
+        await handler._apply_power_level(_now() + timedelta(minutes=9))
+        hass.services.async_call.assert_not_awaited()
+        await handler._apply_power_level(_now() + timedelta(minutes=10))
 
         hass.services.async_call.assert_awaited_once_with(
             "climate",

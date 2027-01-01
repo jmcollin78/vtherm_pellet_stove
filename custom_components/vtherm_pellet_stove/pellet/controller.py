@@ -645,6 +645,9 @@ class PelletRegulationController:
         if self._power_mapper is None:
             return None
 
+        if current is not None and current > target + 0.3:
+            return 0
+
         # Boost actif → niveau maximal
         if self._boost_manager is not None and self._boost_manager.is_boosting(
             now, self._state
@@ -657,8 +660,6 @@ class PelletRegulationController:
         delta_t = target - current
         idx = self._power_mapper.choose_level_index(delta_t=delta_t, slope=slope)
         if idx is None:
-            # Le mapper dit OFF → on retourne le niveau par défaut car le
-            # contrôleur a déjà décidé ON (guard-rail ou hold).
             return self._power_mapper.default_level_index
         return idx
 
