@@ -75,7 +75,8 @@ class BoostManager:
         """
         if previous_target is None:
             return False
-        delta = new_target - previous_target
+        # Targets converted from °F are rounded to 12 decimals, so a 0.5°C rise can come out as 0.4999999999999982.
+        delta = round(new_target - previous_target, 10)
         if delta >= MIN_SETPOINT_RISE:
             state.boost_until = _make_aware(now) + timedelta(
                 minutes=self._power_boost_duration_min

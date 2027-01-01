@@ -52,6 +52,8 @@ export interface ConfigPayload {
     readonly scope: Scope;
     /** The entry that owns the values, absent when none exists yet. */
     readonly entry_id: string | null;
+    /** Unit used for temperature values and their field bounds. */
+    readonly temperature_unit?: string;
     /** The effective values, by config key. */
     readonly values: Readonly<Record<string, unknown>>;
     /** The fields the card draws, in display order. */
@@ -73,6 +75,7 @@ export async function readConfig(
 ): Promise<ConfigPayload> {
     return hass.callWS<ConfigPayload>({
         type: WS_GET_CONFIG,
+        temperature_unit: "system",
         thermostat: thermostat ?? null,
     });
 }
@@ -80,12 +83,13 @@ export async function readConfig(
 /** Write a batch of values to the entry that owns them. */
 export async function saveConfig(
     hass: Hass,
-    thermostat: string | undefined,
+    { thermostat, temperature_unit = "°C" }: ConfigPayload,
     values: Readonly<Record<string, unknown>>,
 ): Promise<SavePayload> {
     return hass.callWS<SavePayload>({
         type: WS_SAVE_CONFIG,
-        thermostat: thermostat ?? null,
+        temperature_unit,
+        thermostat,
         values,
     });
 }
@@ -98,6 +102,7 @@ export async function setScope(
 ): Promise<ConfigPayload> {
     return hass.callWS<ConfigPayload>({
         type: WS_SET_SCOPE,
+        temperature_unit: "system",
         thermostat,
         scope,
     });

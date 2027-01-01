@@ -121,6 +121,8 @@ All classes in this sub-package are **pure Python** with no HA dependency, enabl
 
 ### Configuration keys (`const.py`)
 
+The table gives the stored units. The configuration forms and dashboard display the installation’s unit. The controller uses °C for temperatures and °C/h for the temperature slope.
+
 | Key                         | Type         | Description                                     |
 | --------------------------- | ------------ | ----------------------------------------------- |
 | `hysteresis_on`             | float (°C)   | ON threshold below setpoint.                    |

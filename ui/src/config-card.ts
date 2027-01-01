@@ -649,7 +649,7 @@ export class PelletConfigCard extends PelletElement {
         try {
             const result = await saveConfig(
                 hass,
-                this._isGeneral ? undefined : this.thermostatId,
+                this._payload,
                 changes,
             );
             if (result.saved) {
