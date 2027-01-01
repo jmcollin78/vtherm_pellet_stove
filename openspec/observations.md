@@ -5,6 +5,17 @@ documentaires et les risques a examiner. Aucun point ci-dessous n'approuve
 une correction, un retry OFF, une generalisation des sous-jacents ou une
 reprise des developpements #9/#12. Aucun essai materiel n'a ete realise.
 
+## Action restante : compatibilite Fahrenheit apres la PR #20
+
+- [ ] Apres la fusion de [la PR #20](https://github.com/jmcollin78/vtherm_pellet_stove/pull/20),
+  verifier la convergence de sa conversion des unites avec la stabilisation de
+  puissance : seuils d'ecart, minimum prioritaire et pente equivalents en
+  Celsius et Fahrenheit. Adapter le code et les tests si necessaire.
+
+La verification reste ouverte dans la tache 4.4 du change
+`stabilize-power-control` archive. Avant sa realisation, la compatibilite
+Fahrenheit des nouveaux calculs de puissance n'est pas validee.
+
 ## O-01 : Lecture physique specifique a Duepi
 
 **Fait de code et limite de compatibilite.** Le guide annonce plusieurs marques
