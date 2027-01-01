@@ -11,7 +11,8 @@
   widget continues to label stored guardrails in °C. Fahrenheit users should
   check the safety cutoff and hysteresis after upgrading: these values are
   stored in °C, but earlier versions compared them directly to °F readings
-  (#20, closes #19).
+  (#20, closes #19). A setpoint rise equivalent to exactly 0.5 °C also triggers
+  the boost.
 - Rate-limit power-level commands with a configurable interval and deferred
   reevaluation, preserve minimum-power priority, and report software command
   outcomes without claiming physical confirmation (#23, issue #22).
