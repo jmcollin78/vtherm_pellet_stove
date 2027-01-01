@@ -1,15 +1,34 @@
 # Changelog
 
-## [Unreleased]
+## [2.2.0] — 2027-01-01
 
 ### Fixed
 
 - On Fahrenheit installations, the controller applies the safety cutoff,
   hysteresis thresholds, and power level thresholds in the correct unit.
-  Configuration forms and the dashboard display and accept temperatures in
-  Home Assistant’s configured unit. Fahrenheit users should check the safety
-  cutoff and hysteresis after upgrading: these values are stored in °C, but
-  earlier versions compared them directly to °F readings.
+  Configuration forms and the dashboard settings card display and accept
+  temperatures in Home Assistant’s configured unit. The read-only diagnostics
+  widget continues to label stored guardrails in °C. Fahrenheit users should
+  check the safety cutoff and hysteresis after upgrading: these values are
+  stored in °C, but earlier versions compared them directly to °F readings
+  (#20, closes #19).
+- Rate-limit power-level commands with a configurable interval and deferred
+  reevaluation, preserve minimum-power priority, and report software command
+  outcomes without claiming physical confirmation (#23, issue #22).
+- Fix clipped thermostat diagnostics and improve the diagnostics widget layout
+  (#23).
+- Calculate temperature slope from local history and preserve inclusive
+  thresholds despite floating-point noise; add Celsius/Fahrenheit boundary
+  coverage (#24).
+
+### Dependencies
+
+- Update the dashboard UI SDK to 0.4.0, the latest version compatible with
+  Versatile Thermostat 10.6.6–12.x. Update the UI toolchain to TypeScript 7.1,
+  Vite 8.4, Vitest 5.1, and happy-dom 21.0.4. Home Assistant constraints are
+  unchanged.
+
+## [2.1.0] — 2026-12-01
 
 ### Added
 
