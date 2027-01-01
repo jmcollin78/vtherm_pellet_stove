@@ -12,11 +12,13 @@ import voluptuous as vol
 from custom_components.vtherm_pellet_stove.config_flow import (
     PelletStoveConfigFlow,
     PelletStoveOptionsFlow,
+    build_options_schema,
     build_target_schema,
 )
 from custom_components.vtherm_pellet_stove.const import (
     CONF_HYSTERESIS_ON,
     CONF_MIN_ON_DURATION_MIN,
+    CONF_POWER_MIN_LEVEL_INTERVAL_MIN,
     CONF_TARGET_VTHERM,
     DEFAULT_OPTIONS,
     DOMAIN,
@@ -24,6 +26,34 @@ from custom_components.vtherm_pellet_stove.const import (
 from custom_components.vtherm_pellet_stove.config_flow import (
     resolve_underlying_domain,
 )
+
+
+def test_power_interval_options_selector_uses_shared_bounds():
+    schema = build_options_schema(DEFAULT_OPTIONS)
+    interval = next(
+        value for key, value in schema.schema.items()
+        if getattr(key, "schema", None) == CONF_POWER_MIN_LEVEL_INTERVAL_MIN
+    )
+    assert interval.config["min"] == 0
+    assert interval.config["max"] == 120
+    assert interval.config["step"] == 1
+
+
+@pytest.mark.parametrize("filename", ["strings.json", "translations/en.json", "translations/fr.json"])
+def test_power_interval_form_labels_have_help(filename):
+    root = Path(__file__).parents[1] / "custom_components/vtherm_pellet_stove"
+    translations = json.loads((root / filename).read_text())
+    forms = [
+        step
+        for section in ("config", "options")
+        for step in translations[section]["step"].values()
+        if CONF_POWER_MIN_LEVEL_INTERVAL_MIN in step.get("data", {})
+    ]
+    assert forms
+    assert all(
+        form.get("data_description", {}).get(CONF_POWER_MIN_LEVEL_INTERVAL_MIN)
+        for form in forms
+    )
 
 
 @pytest.mark.parametrize(

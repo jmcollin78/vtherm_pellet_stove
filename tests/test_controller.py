@@ -176,6 +176,50 @@ def test_scenario_3_turn_off_locked_min_on_not_elapsed() -> None:
     assert ctrl.is_heating is True
 
 
+@pytest.mark.parametrize(
+    ("current", "expected_level"), [(20.299, 4), (20.3, 4), (20.301, 0), (None, 4)]
+)
+def test_minimum_level_overrides_boost_only_above_threshold(
+    current: float | None, expected_level: int
+) -> None:
+    ctrl = _make_ctrl()
+    now = _now()
+    ctrl.state.is_heating = True
+    ctrl.state.last_on_at = now - timedelta(minutes=5)
+    ctrl.state.boost_until = now + timedelta(minutes=10)
+
+    assert ctrl.calculate(target_temp=20, current_temp=current, now=now) == 1.0
+    assert ctrl.current_level_index == expected_level
+    assert ctrl.is_heating
+
+
+def test_minimum_level_does_not_override_off_or_safety() -> None:
+    now = _now()
+    for mode, current, expected in (("off", 20.4, "hvac_off"), ("heat", 26, "safety")):
+        ctrl = _make_ctrl()
+        ctrl.state.is_heating = True
+        ctrl.state.last_on_at = now - timedelta(minutes=5)
+        ctrl.state.boost_until = now + timedelta(minutes=10)
+
+        assert ctrl.calculate(target_temp=20, current_temp=current, hvac_mode=mode, now=now) == 0
+        assert ctrl.last_reason == expected
+        assert ctrl.current_level_index is None
+
+
+@pytest.mark.parametrize(("current", "expected_level"), [(20.4, 0), (None, 2)])
+def test_locked_on_uses_minimum_or_fallback_without_boost(
+    current: float | None, expected_level: int
+) -> None:
+    ctrl = _make_ctrl(power_boost_enabled=False)
+    now = _now()
+    ctrl.state.is_heating = True
+    ctrl.state.last_on_at = now - timedelta(minutes=5)
+
+    assert ctrl.calculate(target_temp=20, current_temp=current, now=now) == 1.0
+    assert ctrl.current_level_index == expected_level
+    assert ctrl.is_heating
+
+
 # ---------------------------------------------------------------------------
 # Scénario 4 — Allumage bloqué : min_off + cooldown non écoulés
 # ---------------------------------------------------------------------------

@@ -201,6 +201,93 @@ describe("the catalogs", () => {
     });
 });
 
+describe("the power interval setting", () => {
+    const fields: readonly FieldPayload[] = [
+        { key: "power_control_enabled", kind: "boolean" },
+        { key: "power_min_level_interval_min", kind: "integer", min: 0, max: 120, step: 1, unit: "min" },
+    ];
+    const label = "Minimum interval between power changes";
+
+    it.each(["global", "dedicated"] as const)(
+        "saves and rereads the interval in %s scope",
+        async (scope) => {
+            const hass = createFakeHass();
+            const thermostat = scope === "global" ? "" : "entry-1";
+            const values: Record<string, unknown> = {
+                power_control_enabled: true,
+                power_min_level_interval_min: 10,
+            };
+            const requests: Array<Record<string, unknown>> = [];
+            hass.setWebSocketHandler((message) => {
+                const payload: ConfigPayload = {
+                    thermostat: thermostat || null,
+                    scope,
+                    entry_id: `${scope}-entry`,
+                    values: { ...values },
+                    fields,
+                };
+                if (message["type"] === "vtherm_pellet_stove/config/save") {
+                    requests.push(message);
+                    Object.assign(values, message["values"]);
+                    return { ...payload, values: { ...values }, saved: true, errors: {} };
+                }
+                return payload;
+            });
+            const card = await renderCard(hass, thermostat);
+            expect((selectorOf(card, label) as { value?: unknown }).value).toBe(10);
+            selectorOf(card, label).change("15");
+            await card.updateComplete;
+            buttonOf(card, "Save").click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            await card.updateComplete;
+            expect(requests).toHaveLength(1);
+            expect(requests[0]?.["thermostat"] ?? "").toBe(thermostat);
+            expect(values["power_min_level_interval_min"]).toBe(15);
+            expect((selectorOf(card, label) as { value?: unknown }).value).toBe(15);
+        },
+    );
+
+    it("keeps the interval visible, disabled and unchanged when power is off", async () => {
+        const hass = createFakeHass();
+        server.dedicated = { power_control_enabled: true, power_min_level_interval_min: 10 };
+        installServer(hass, server, fields);
+        const card = await renderCard(hass, "entry-1");
+        selectorOf(card, "Enable power level control").change(false);
+        await card.updateComplete;
+        const interval = selectorOf(card, label) as { disabled?: boolean; value?: unknown };
+        expect(interval.disabled).toBe(true);
+        expect(interval.value).toBe(10);
+        buttonOf(card, "Save").click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(server.dedicated?.["power_min_level_interval_min"]).toBe(10);
+    });
+
+    it("shows a refused interval without saving any of the batch", async () => {
+        const hass = createFakeHass();
+        const values = { power_control_enabled: true, power_min_level_interval_min: 10 };
+        hass.setWebSocketHandler((message) => {
+            const payload: ConfigPayload = {
+                thermostat: "entry-1",
+                scope: "dedicated",
+                entry_id: "dedicated-entry",
+                values,
+                fields,
+            };
+            return message["type"] === "vtherm_pellet_stove/config/save"
+                ? { ...payload, saved: false, errors: { power_min_level_interval_min: "out_of_range" } }
+                : payload;
+        });
+        const card = await renderCard(hass, "entry-1");
+        selectorOf(card, label).change("121");
+        await card.updateComplete;
+        buttonOf(card, "Save").click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await card.updateComplete;
+        expect(values.power_min_level_interval_min).toBe(10);
+        expect(textOf(card)).toContain("outside the allowed range");
+    });
+});
+
 describe("the configuration card of a global thermostat", () => {
     it("shows the effective values, read-only while they come from the global entry", async () => {
         const hass = createFakeHass();

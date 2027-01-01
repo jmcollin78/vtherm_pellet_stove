@@ -68,10 +68,11 @@ def test_delta_t_near_zero_returns_min(mapper: PowerMapper) -> None:
     assert mapper.choose_level_index(delta_t=-0.2) == 0
 
 
-def test_delta_t_below_minus_03_returns_none(mapper: PowerMapper) -> None:
-    """delta_T < -0.3 → None (poêle doit être éteint)."""
-    assert mapper.choose_level_index(delta_t=-0.5) is None
-    assert mapper.choose_level_index(delta_t=-2.0) is None
+@pytest.mark.parametrize("delta_t", [-2.0, -0.301, -0.3, -0.299])
+def test_delta_t_at_and_below_minus_03_returns_min(
+    mapper: PowerMapper, delta_t: float
+) -> None:
+    assert mapper.choose_level_index(delta_t=delta_t) == 0
 
 
 def test_slope_none_uses_zero(mapper: PowerMapper) -> None:

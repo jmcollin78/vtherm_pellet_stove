@@ -113,6 +113,7 @@ export const en = {
     "field.power_control_attribute": "Power level attribute",
     "field.power_levels": "Power levels",
     "field.power_default_level_index": "Default power level index",
+    "field.power_min_level_interval_min": "Minimum interval between power changes",
     "field.power_boost_enabled": "Enable boost after setpoint increase",
     "field.power_boost_duration_min": "Boost duration",
 
@@ -140,7 +141,9 @@ export const en = {
     "field.power_levels.helper":
         "The values accepted by the attribute, weakest first.",
     "field.power_default_level_index.helper":
-        "The level used when the temperature slope gives no better answer.",
+        "The level used when the room temperature is unavailable.",
+    "field.power_min_level_interval_min.helper":
+        "Minimum minutes between power commands. Zero disables the delay; a setpoint change releases it.",
     "field.power_boost_enabled.helper":
         "Ask for the highest level for a while after the target rises.",
     "field.power_boost_duration_min.helper":
@@ -283,6 +286,7 @@ const fr = {
     "field.power_control_attribute": "Attribut du niveau de puissance",
     "field.power_levels": "Niveaux de puissance",
     "field.power_default_level_index": "Index du niveau par défaut",
+    "field.power_min_level_interval_min": "Délai minimal entre changements de puissance",
     "field.power_boost_enabled": "Activer le boost après hausse de consigne",
     "field.power_boost_duration_min": "Durée du boost",
 
@@ -309,7 +313,9 @@ const fr = {
     "field.power_levels.helper":
         "Les valeurs acceptées par l'attribut, de la plus faible à la plus forte.",
     "field.power_default_level_index.helper":
-        "Le niveau utilisé quand la pente de température ne donne pas de meilleure réponse.",
+        "Le niveau utilisé lorsque la température ambiante est indisponible.",
+    "field.power_min_level_interval_min.helper":
+        "Délai minimal en minutes entre commandes de puissance. Zéro désactive le délai ; un changement de consigne le libère.",
     "field.power_boost_enabled.helper":
         "Demander le niveau le plus haut pendant un moment après une hausse de consigne.",
     "field.power_boost_duration_min.helper":

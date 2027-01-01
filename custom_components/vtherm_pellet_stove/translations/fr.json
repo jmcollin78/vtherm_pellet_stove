@@ -125,7 +125,11 @@
                     "power_control_attribute": "Attribut de puissance (fan_mode / preset_mode)",
                     "power_default_level_index": "Index du niveau de puissance par défaut",
                     "power_boost_enabled": "Activer le boost après hausse de consigne",
-                    "power_boost_duration_min": "Durée du boost (minutes)"
+                    "power_boost_duration_min": "Durée du boost (minutes)",
+                    "power_min_level_interval_min": "Délai minimal entre changements de puissance (minutes ; 0 désactive)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "Une modification de consigne libère le délai. Zéro désactive le délai."
                 }
             },
             "thermostat": {
@@ -144,7 +148,11 @@
                     "power_control_attribute": "Attribut de puissance (fan_mode / preset_mode)",
                     "power_default_level_index": "Index du niveau de puissance par défaut",
                     "power_boost_enabled": "Activer le boost après hausse de consigne",
-                    "power_boost_duration_min": "Durée du boost (minutes)"
+                    "power_boost_duration_min": "Durée du boost (minutes)",
+                    "power_min_level_interval_min": "Délai minimal entre changements de puissance (minutes ; 0 désactive)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "Une modification de consigne libère le délai. Zéro désactive le délai."
                 }
             },
             "thermostat_options": {
@@ -162,7 +170,11 @@
                     "power_control_attribute": "Attribut de puissance (fan_mode / preset_mode)",
                     "power_default_level_index": "Index du niveau de puissance par défaut",
                     "power_boost_enabled": "Activer le boost après hausse de consigne",
-                    "power_boost_duration_min": "Durée du boost (minutes)"
+                    "power_boost_duration_min": "Durée du boost (minutes)",
+                    "power_min_level_interval_min": "Délai minimal entre changements de puissance (minutes ; 0 désactive)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "Une modification de consigne libère le délai. Zéro désactive le délai."
                 }
             },
             "thermostat_options_switch": {
@@ -181,7 +193,11 @@
                     "power_control_attribute": "Attribut de puissance (fan_mode / preset_mode)",
                     "power_default_level_index": "Index du niveau de puissance par défaut",
                     "power_boost_enabled": "Activer le boost après hausse de consigne",
-                    "power_boost_duration_min": "Durée du boost (minutes)"
+                    "power_boost_duration_min": "Durée du boost (minutes)",
+                    "power_min_level_interval_min": "Délai minimal entre changements de puissance (minutes ; 0 désactive)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "Une modification de consigne libère le délai. Zéro désactive le délai."
                 }
             },
             "reconfigure": {
@@ -200,7 +216,11 @@
                     "power_control_attribute": "Attribut de puissance (fan_mode / preset_mode)",
                     "power_default_level_index": "Index du niveau de puissance par défaut",
                     "power_boost_enabled": "Activer le boost après hausse de consigne",
-                    "power_boost_duration_min": "Durée du boost (minutes)"
+                    "power_boost_duration_min": "Durée du boost (minutes)",
+                    "power_min_level_interval_min": "Délai minimal entre changements de puissance (minutes ; 0 désactive)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "Une modification de consigne libère le délai. Zéro désactive le délai."
                 }
             },
             "reconfigure_switch": {
@@ -219,7 +239,11 @@
                     "power_control_attribute": "Attribut de puissance (fan_mode / preset_mode)",
                     "power_default_level_index": "Index du niveau de puissance par défaut",
                     "power_boost_enabled": "Activer le boost après hausse de consigne",
-                    "power_boost_duration_min": "Durée du boost (minutes)"
+                    "power_boost_duration_min": "Durée du boost (minutes)",
+                    "power_min_level_interval_min": "Délai minimal entre changements de puissance (minutes ; 0 désactive)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "Une modification de consigne libère le délai. Zéro désactive le délai."
                 }
             }
         },
@@ -249,7 +273,11 @@
                     "power_control_attribute": "Attribut de puissance (fan_mode / preset_mode)",
                     "power_default_level_index": "Index du niveau de puissance par défaut",
                     "power_boost_enabled": "Activer le boost après hausse de consigne",
-                    "power_boost_duration_min": "Durée du boost (minutes)"
+                    "power_boost_duration_min": "Durée du boost (minutes)",
+                    "power_min_level_interval_min": "Délai minimal entre changements de puissance (minutes ; 0 désactive)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "Une modification de consigne libère le délai. Zéro désactive le délai."
                 }
             },
             "init_switch": {
@@ -268,7 +296,11 @@
                     "power_control_attribute": "Attribut de puissance (fan_mode / preset_mode)",
                     "power_default_level_index": "Index du niveau de puissance par défaut",
                     "power_boost_enabled": "Activer le boost après hausse de consigne",
-                    "power_boost_duration_min": "Durée du boost (minutes)"
+                    "power_boost_duration_min": "Durée du boost (minutes)",
+                    "power_min_level_interval_min": "Délai minimal entre changements de puissance (minutes ; 0 désactive)"
+                },
+                "data_description": {
+                    "power_min_level_interval_min": "Une modification de consigne libère le délai. Zéro désactive le délai."
                 }
             }
         }

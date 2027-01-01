@@ -136,7 +136,8 @@ Toutes les classes de ce sous-paquet sont en **Python pur** sans dépendance HA,
 | `power_control_enabled`     | bool         | Activer le pilotage du niveau fan/preset.                  |
 | `power_control_attribute`   | enum         | `fan_mode` ou `preset_mode`.                               |
 | `power_levels`              | list[str]    | Valeurs de niveau ordonnées (du plus faible au plus fort). |
-| `power_default_level_index` | int          | Index par défaut quand la pente est inconnue.              |
+| `power_default_level_index` | int          | Index par défaut lorsque la température ambiante est indisponible. |
+| `power_min_level_interval_min` | int (min) | Délai minimal entre tentatives, de 0 à 120, défaut 10. |
 | `power_boost_enabled`       | bool         | Activer le boost après hausse de consigne.                 |
 | `power_boost_duration_min`  | int (min)    | Durée du boost.                                            |
 
@@ -309,13 +310,18 @@ Implémenté dans `PowerMapper.choose_level_index(delta_t, slope)` :
 | +0,3 .. +1,0                 | < +0,2         | médian                               |
 | +0,3 .. +1,0                 | ≥ +0,2         | médian inférieur                     |
 | −0,3 .. +0,3                 | n'importe      | premier (min)                        |
-| < −0,3                       | n'importe      | `None` (poêle éteint de toute façon) |
+| < −0,3                       | n'importe      | premier (min)                        |
 
-Anti-spam : `_apply_power_level` compare `current_level_index` avec `_last_applied_level_index` et ignore l'appel de service si le niveau n'a pas changé.
+`TemperatureHistory` échantillonne les lectures à chaque contrôle, différé compris, sur 15 minutes. Une pente exige au moins 10 minutes entre les lectures ; sinon le mapping utilise zéro. Des lectures répétées ne prouvent pas que le capteur s'actualise. L'historique est vide au redémarrage.
+Les seuils supposent des entrées en Celsius ; leur équivalence en Fahrenheit n'a pas encore été vérifiée.
+
+`PowerStabilizer` suit les niveaux demandés, les tentatives et les valeurs acceptées par cible et attribut. Le délai s'applique dans les deux sens, minimum et boost compris ; une modification effective de consigne le libère et OFF reste indépendant. Le callback différé recalcule sous le verrou du contrôle. Les échecs sont journalisés et les tentatives espacées ; une valeur identique acceptée n'est pas réémise. L'acceptation d'un service ne confirme pas l'état physique.
+
+Le Store conserve cibles, valeurs acceptées, date de tentative et consigne. Après redémarrage, le délai restant reprend si les données sont valides ; une consigne différente le libère. Un changement de cibles, d'attribut ou de niveaux invalide les valeurs acceptées sans effacer le délai. Un ancien état sans historique de puissance reste valide.
 
 ### Boost
 
-`BoostManager.maybe_trigger` se déclenche quand `new_target − previous_target ≥ 0,5 °C`. Il positionne `state.boost_until = now + timedelta(minutes=power_boost_duration_min)`. Tant que `boost_until > now`, `_compute_level_index` retourne le dernier index (niveau maximum).
+`BoostManager.maybe_trigger` se déclenche quand `new_target − previous_target ≥ 0,5 °C`. Il positionne `state.boost_until = now + timedelta(minutes=power_boost_duration_min)`. Pendant le boost, le maximum est demandé, sauf si la température ambiante dépasse strictement la consigne de plus de 0,3 °C : le minimum prime alors. Le délai peut différer l'une ou l'autre demande.
 
 Avec un sous-jacent `switch`, ni `PowerMapper` ni `BoostManager` ne sont activés. Un niveau et une échéance de boost restaurés restent dans l'état persisté, mais aucun niveau n'est applicable et le boost n'est pas actif dans le calcul runtime; les dates de transition ON/OFF et leurs échéances de garde restent intactes.
 

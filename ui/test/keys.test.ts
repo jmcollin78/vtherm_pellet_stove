@@ -86,11 +86,14 @@ describe("isFieldInactive", () => {
 });
 
 describe("isFieldHidden", () => {
-    it("hides dependent settings but not the power switch when control is off", () => {
+    it("keeps the interval visible but disabled when control is off", () => {
         const values = valuesWith(false);
         for (const key of POWER_DEPENDENT_KEYS) {
-            expect(isFieldHidden(key, values)).toBe(true);
+            expect(isFieldHidden(key, values)).toBe(
+                key !== "power_min_level_interval_min",
+            );
         }
+        expect(isFieldInactive("power_min_level_interval_min", values)).toBe(true);
         expect(isFieldHidden(POWER_CONTROL_KEY, values)).toBe(false);
         expect(isFieldHidden("hysteresis_on", values)).toBe(false);
     });

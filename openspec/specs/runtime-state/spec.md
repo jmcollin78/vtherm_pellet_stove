@@ -168,16 +168,45 @@ handlers toujours actifs.
 
 ### Requirement: Identite de l'appareil de diagnostic
 
-Le capteur SHALL utiliser la cle de traduction `pellet_debug` et le nommage
-d'entite HA. Son `DeviceInfo` SHALL identifier l'appareil par le domaine
-`vtherm_pellet_stove` et la valeur `vtherm_pellet_stove_<unique_id VTherm>`,
-avec le fabricant `VTherm Pellet Stove` et le modele `Pellet Regulation`.
+Le capteur SHALL utiliser la cle de traduction `pellet_debug`, le nommage
+d'entite HA et un `unique_id` de la forme
+`vtherm_pellet_stove_<unique_id VTherm>_debug`. Son appareil de rattachement
+SHALL etre l'appareil du thermostat Versatile Thermostat, afin que les entites de
+l'entree du thermostat le contiennent. Si cet appareil ne peut pas etre resolu,
+le capteur SHALL se rattacher a l'appareil propre
+`vtherm_pellet_stove_<unique_id VTherm>` du domaine `vtherm_pellet_stove`, de
+fabricant `VTherm Pellet Stove` et de modele `Pellet Regulation`.
+
+La migration SHALL conserver l'`entity_id` et l'`unique_id` existants. Elle SHALL
+NOT promettre la conservation du nom affiche, qui derive de l'appareil.
 
 #### Scenario: Creation du diagnostic
 
-- **WHEN** le capteur d'un thermostat d'identifiant unique U est cree
-- **THEN** son appareil est identifie par `vtherm_pellet_stove_U` dans le domaine du plugin
+- **WHEN** le capteur d'un thermostat d'identifiant unique U est cree et que
+  l'appareil de ce thermostat est connu du registre
+- **THEN** le capteur est rattache a l'appareil du thermostat
 - **AND** sa cle de traduction vaut `pellet_debug`
+- **AND** son `unique_id` vaut `vtherm_pellet_stove_U_debug`
+
+#### Scenario: Repli sur un appareil propre
+
+- **WHEN** l'appareil du thermostat n'est pas encore present dans le registre au
+  moment de la creation du capteur
+- **THEN** le capteur est rattache a l'appareil
+  `vtherm_pellet_stove_U` du domaine du plugin au lieu d'etre omis
+
+#### Scenario: Migration d'une installation existante
+
+- **WHEN** une installation dont le capteur etait rattache a l'appareil propre du
+  plugin passe a cette version
+- **THEN** l'`entity_id` et l'`unique_id` du capteur sont inchanges
+- **AND** l'appareil de rattachement devient celui du thermostat
+
+#### Scenario: Nom affiche apres migration
+
+- **WHEN** l'appareil de rattachement change
+- **THEN** le nom affiche du capteur derive desormais du nom du thermostat, sans
+  que l'integration ne garantisse la conservation de l'ancien libelle
 
 ### Requirement: Valeurs derivees des attributs de diagnostic
 
@@ -463,6 +492,33 @@ et du champ et partager les memes cles d'exceptions.
 - **WHEN** les metadonnees et traductions du reset sont chargees
 - **THEN** le champ cible est requis et unique et les libelles du service et du champ existent en francais et en anglais
 - **AND** les cles d'exceptions des deux langues sont identiques
+
+### Requirement: Reprise du delai de commande de puissance
+
+L'integration SHALL conserver par thermostat la date, la valeur et la cible
+de la derniere commande de puissance ainsi que la consigne utilisee. Apres
+redemarrage, elle SHALL reprendre le delai restant lorsque ces donnees sont
+exploitables. La reprise SHALL ne pas assimiler la commande a une confirmation
+physique. Sans historique exploitable, aucune date de commande SHALL etre inventee.
+
+#### Scenario: Redemarrage pendant le delai
+
+- **GIVEN** une commande de niveau 3 a T, une consigne de 20 °C et un delai de 10 minutes
+- **WHEN** Home Assistant redemarre a T plus 2 minutes avec la meme consigne et une demande de niveau 2
+- **THEN** la demande attend au moins T plus 10 minutes avant sa transmission
+
+#### Scenario: Consigne modifiee pendant l'arret
+
+- **GIVEN** une commande sauvegardee avec une consigne de 20 °C et un delai non ecoule
+- **WHEN** Home Assistant redemarre avec une consigne de 21 °C
+- **THEN** le delai de puissance est remis a zero et le niveau est recalcule
+
+#### Scenario: Ancien stockage sans repere de puissance
+
+- **GIVEN** un stockage cree avant ce changement sans date de commande de puissance
+- **WHEN** le thermostat est restaure
+- **THEN** aucune date n'est inventee et la premiere commande reste eligible
+- **AND** les dates ON/OFF existantes restent disponibles
 
 ## Observations
 
